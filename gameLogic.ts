@@ -28,6 +28,7 @@ export const DEFAULT_RULES = (): HouseRules => ({
   reloadScope: 'box',
   killsToWin: getConfig('killsToWin'),
   cutsceneMode: 'full',
+  turnTimerEnabled: false,
 });
 
 export const DEFAULT_SETUP = (): MatchSetup => ({
@@ -78,6 +79,10 @@ export function loadRules(): HouseRules {
           parsed.cutsceneMode === 'fast' || parsed.cutsceneMode === 'full'
             ? parsed.cutsceneMode
             : fallback.cutsceneMode,
+        turnTimerEnabled:
+          typeof parsed.turnTimerEnabled === 'boolean'
+            ? parsed.turnTimerEnabled
+            : false,
       };
     }
 
@@ -346,6 +351,45 @@ export function createBox(index: number, digit: number): DoodleBox {
     crossOutActive: false,
     erasing: false,
   };
+}
+
+export function createOnlineCompetitors(
+  hostPlayer: {name: string; inkId: string; digits: number[]},
+  guestPlayer: {name: string; inkId: string; digits: number[]},
+): Competitor[] {
+  const hostInk =
+    INK_PALETTE.find((i) => i.id === hostPlayer.inkId) ?? INK_PALETTE[0];
+  const guestInk =
+    INK_PALETTE.find((i) => i.id === guestPlayer.inkId && i.id !== hostInk.id) ??
+    INK_PALETTE.find((i) => i.id !== hostInk.id) ??
+    INK_PALETTE[1];
+
+  return [
+    {
+      id: 'online-host',
+      name: hostPlayer.name.trim().slice(0, 16) || 'Host',
+      isCpu: false,
+      inkId: hostInk.id,
+      inkHex: hostInk.hex,
+      inkSoftBg: hostInk.softBg,
+      kills: 0,
+      shotsFiredTotal: 0,
+      restTurns: 0,
+      boxes: [...hostPlayer.digits].map((digit, idx) => createBox(idx, digit)),
+    },
+    {
+      id: 'online-guest',
+      name: guestPlayer.name.trim().slice(0, 16) || 'Guest',
+      isCpu: false,
+      inkId: guestInk.id,
+      inkHex: guestInk.hex,
+      inkSoftBg: guestInk.softBg,
+      kills: 0,
+      shotsFiredTotal: 0,
+      restTurns: 0,
+      boxes: [...guestPlayer.digits].map((digit, idx) => createBox(idx, digit)),
+    },
+  ];
 }
 
 export function createCompetitors(

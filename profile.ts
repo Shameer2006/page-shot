@@ -1596,10 +1596,14 @@ export function recordMatchEnd(
     profile.hasUnseenBadge = true;
   }
 
-  if (summary.mode === 'local') {
+  if (summary.mode === 'local' || summary.mode === 'online') {
     const today = getTodayKey(now);
-    const used =
-      profile.localFriendRewardDate === today
+    const isOnline = summary.mode === 'online';
+    const used = isOnline
+      ? profile.onlineFriendRewardDate === today
+        ? Math.max(0, profile.onlineFriendRewardInk ?? 0)
+        : 0
+      : profile.localFriendRewardDate === today
         ? Math.max(0, profile.localFriendRewardInk ?? 0)
         : 0;
     const remaining = Math.max(0, 50 - used);
@@ -1607,8 +1611,13 @@ export function recordMatchEnd(
     const allowedInk = Math.min(proposedInk, remaining);
     profile.inkDrops = inkBeforeLocalMatch + allowedInk;
     inkEarned = allowedInk;
-    profile.localFriendRewardDate = today;
-    profile.localFriendRewardInk = used + allowedInk;
+    if (isOnline) {
+      profile.onlineFriendRewardDate = today;
+      profile.onlineFriendRewardInk = used + allowedInk;
+    } else {
+      profile.localFriendRewardDate = today;
+      profile.localFriendRewardInk = used + allowedInk;
+    }
   }
 
   saveProfile(profile);

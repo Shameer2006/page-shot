@@ -56,7 +56,10 @@ import {
   NotebookHubModal,
   NotebookTab,
 } from './components/NotebookHubModal';
+import {OnlineDuelHost} from './components/OnlineDuelHost';
+import {OnlineLobbyView} from './components/OnlineLobbyModal';
 import {StylePickerModal} from './components/StylePickerModal';
+import {parseRoomHashFromUrl} from './net';
 import {
   ASSETS_MANIFEST,
   BACKGROUND_MUSIC_URL,
@@ -1674,6 +1677,13 @@ export default function App() {
   const challengeBeatenRef = useRef(false);
   challengeBeatenRef.current = challengeBeaten;
   const [isShareCardOpen, setIsShareCardOpen] = useState(false);
+  const [initialRoomHash] = useState<string | null>(() =>
+    parseRoomHashFromUrl(),
+  );
+  const [onlineModeView, setOnlineModeView] = useState<OnlineLobbyView | null>(
+    () => (parseRoomHashFromUrl() ? 'join' : null),
+  );
+  const [onlineNotice, setOnlineNotice] = useState<string | null>(null);
   // Book-opening intro plays ONCE on initial app launch (skipped for ?autoplay / saved Continue)
   const [introDone, setIntroDone] = useState<boolean>(
     () =>
@@ -5586,6 +5596,40 @@ export default function App() {
                   <button type="button" aria-pressed={setup.mode === 'local'} onClick={() => setSetup((prev) => ({...prev, mode: 'local'}))} className={`min-h-[48px] rounded-xl border-2 border-[#231F20] font-bold ${setup.mode === 'local' ? 'bg-[#231F20] text-[#FBE98A]' : 'bg-[#FDF8EC] text-[#1E293B]'}`}>Play vs Friend (same device)</button>
                 </section>
 
+                {/* Play online (WebRTC PeerJS — no account, no database) */}
+                <section className="relative z-10 w-full max-w-[540px] mx-auto rounded-xl bg-[#FDF8EC]/90 border-2 border-[#231F20]/80 p-2 flex flex-col gap-1.5">
+                  <div className="text-center text-xs font-bold text-[#334155]">
+                    Play online (direct friend duel)
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setOnlineNotice(null);
+                        setOnlineModeView('create');
+                      }}
+                      className="min-h-[44px] rounded-xl bg-[#FBE98A] hover:bg-[#FDE047] text-[#1E293B] border-2 border-[#231F20] shadow-[2px_2px_0px_#231F20] font-bold text-sm cursor-pointer">
+                      Create room
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setOnlineNotice(null);
+                        setOnlineModeView('join');
+                      }}
+                      className="min-h-[44px] rounded-xl bg-[#DBEAFE] hover:bg-[#BFDBFE] text-[#1E293B] border-2 border-[#231F20] shadow-[2px_2px_0px_#231F20] font-bold text-sm cursor-pointer">
+                      Join room
+                    </button>
+                  </div>
+                  {onlineNotice && (
+                    <div className="text-center text-xs font-bold text-[#991B1B] bg-[#FEE2E2] border border-[#DC2626] rounded-lg px-2 py-1">
+                      {onlineNotice}
+                    </div>
+                  )}
+                </section>
+
                 {/* DIRECT 4-BOX NUMBER PICKER (Centered front-and-center inside Main Menu!) */}
                 <section className="relative z-10 w-full mx-auto rounded-xl bg-white/90 border-2 border-[#231F20]/80 shadow-[3px_3px_0px_rgba(35,31,32,0.16)] p-2.5 sm:p-3">
                   <FourNumberPicker
@@ -6786,6 +6830,30 @@ export default function App() {
           onEquipEmote={handleEquipEmote}
           onBuyCosmetic={handleBuyCosmetic}
           onEquipCosmetic={handleEquipCosmetic}
+        />
+      )}
+
+      {/* ==================== ONLINE FRIEND DUEL (WEBRTC / PEERJS) ==================== */}
+      {onlineModeView !== null && (
+        <OnlineDuelHost
+          initialView={onlineModeView}
+          initialJoinCode={initialRoomHash ?? ''}
+          setup={setup}
+          defaultRules={rules}
+          paperStyleClass={paperStyleClass}
+          hasClosedBookAsset={Boolean(assets['closed_book_prop'])}
+          hasOpenBookAsset={Boolean(assets['open_book_prop'])}
+          unlockedHeadVariants={unlockedHeadVariants}
+          isPageVisible={isPageVisible}
+          profile={profile}
+          onProfileUpdate={(next) => {
+            profileRef.current = next;
+            setProfile(next);
+          }}
+          onClose={(notice) => {
+            setOnlineModeView(null);
+            if (notice) setOnlineNotice(notice);
+          }}
         />
       )}
 

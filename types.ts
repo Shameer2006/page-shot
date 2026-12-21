@@ -10,19 +10,24 @@ export interface HouseRules {
   reloadScope: ReloadScope;
   killsToWin: number;
   cutsceneMode: CutsceneMode;
+  turnTimerEnabled?: boolean; // Optional 30s turn timer for online duels (off by default)
 }
 
-export type GameMode = 'cpu' | 'local';
+export type GameMode = 'cpu' | 'local' | 'online';
+
+export interface Player2Setup {
+  name: string;
+  inkId: string;
+  digits: number[]; // 4 unique digits 0-9
+}
 
 export interface MatchSetup {
-  mode: GameMode;
+  gameMode: GameMode;
   playerName: string;
   inkId: string;
   digits: number[]; // 4 unique digits 0-9
-  friendName: string;
-  friendInkId: string;
-  friendDigits: number[];
-  rivalCount: 1 | 2 | 3;
+  player2: Player2Setup;
+  rivalCount: 0 | 1 | 2 | 3;
   difficulty: Difficulty;
 }
 
@@ -88,6 +93,7 @@ export interface PendingStylePick {
   digit: number;
   targetStage: 1 | 2 | 3 | 4 | 5;
   partKey: ModularPartKey;
+  ownerIdx: number; // competitor index who owns the matching box
   actorIdx: number; // active turn player who flipped the book
   page: number;
   rollNonce: number;
@@ -96,6 +102,7 @@ export interface PendingStylePick {
   otherNewlyArmedIds: string[];
   otherMatchedCompIds: string[];
   deferredCpuStylePicks: PendingCpuStylePick[];
+  deferredHumanStylePicks: PendingStylePick[];
 }
 
 export interface Competitor {
@@ -195,7 +202,7 @@ export interface BulletVfx {
   duration: number;
   arcHeight?: number;
   radius?: number;
-  trail: {x: number; y: number}[];
+  trail: { x: number; y: number }[];
 }
 
 export interface EraserVfx {
@@ -411,13 +418,11 @@ export interface PageShotProfile {
   equippedEmotes: EmoteId[]; // strictly length 6
   equipped: EquippedCosmetics;
   hasUnseenBadge: boolean;
-  lastShareRewardDate?: string; // YYYY-MM-DD anti-spam cap for +10 Ink daily share reward
-  localFriendRewardDate?: string;
-  localFriendRewardInk?: number;
+  onlineFriendRewardDate?: string;
+  onlineFriendRewardInk?: number;
 }
 
 export interface MatchOutcomeSummary {
-  mode: GameMode;
   won: boolean;
   difficulty: Difficulty;
   humanKills: number;
@@ -429,7 +434,6 @@ export interface MatchOutcomeSummary {
   erasedArmedOpponent: boolean;
   sharedRollBonusHit: boolean;
   playerDigits: number[];
-  challengeBeaten?: boolean;
 }
 
 export interface DuelScoreBreakdown {
@@ -442,13 +446,7 @@ export interface DuelScoreBreakdown {
 }
 
 export interface CompletedBadgeNotice {
-  kind:
-    | 'daily'
-    | 'daily_bonus'
-    | 'weekly'
-    | 'achievement'
-    | 'rank_unlock'
-    | 'challenge';
+  kind: 'daily' | 'daily_bonus' | 'weekly' | 'achievement' | 'rank_unlock';
   label: string;
   rewardText: string;
 }
@@ -475,58 +473,117 @@ export interface StreakLoginResult {
   streakDays: number;
 }
 
-// ==================== SCORE CARD & SEEDED CHALLENGE LINK ====================
+// ==================== ONLINE FRIEND DUEL (WEBRTC / PEERJS) ====================
 
-export type ScoreCardFormat = 'square' | 'story';
+export type OnlineRole = 'host' | 'guest';
 
-export interface ChallengePayload {
-  v: 1;
-  s: number; // 32-bit unsigned PRNG seed
-  n: string; // challenger nickname (sanitized max 14 chars)
-  d: [number, number, number, number]; // 4 unique digits 0-9
-  k: number; // killsToWin (2-5)
-  r: 1 | 2 | 3; // CPU rival count (1-3)
-  diff: Difficulty;
-  sr: 0 | 1; // shareRoll flag
-  my: number; // challenger kills
-  opp: number; // top rival kills
-  t: number; // turns/flips taken
-  won: 0 | 1; // did challenger win
-}
+export type NetConnectionStatus =
+  | 'idle'
+  | 'waiting'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'lost';
 
-export interface ScoreCardFighterSnapshot {
+export interface OnlinePlayerHello {
   name: string;
-  inkHex: string;
-  specialInkId?: string;
-  penStyleId?: string;
-  isCpu: boolean;
-  stage: number;
-  partStyles: BoxPartStyles;
-  kills: number;
-  digit: number;
+  ink: string;
+  numbers: [number, number, number, number];
 }
 
-export interface MatchScoreCardData {
-  won: boolean;
-  challengeBeaten: boolean;
-  playerName: string;
-  rivalName: string;
-  playerKills: number;
-  rivalKills: number;
+export interface OnlineRoomSettings {
+  houseRules: HouseRules;
   killsToWin: number;
-  pagesFlipped: number;
-  bulletsFired: number;
-  turnsTaken: number;
-  favoriteDigit: number;
-  difficulty: Difficulty;
-  rankLabel: string;
-  score: number;
-  winnerInkHex: string;
-  winnerSpecialInkId?: string;
-  paperStyleId: string;
-  deskThemeId: string;
-  playerFighter: ScoreCardFighterSnapshot;
-  rivalFighter: ScoreCardFighterSnapshot;
-  challengeCode: string;
-  challengeUrl: string;
+  turnTimerEnabled: boolean;
+  seed: number;
 }
+
+export type OnlineLastAction =
+  | {
+    kind: 'flip';
+    actorIdx: number;
+    page: number;
+    digit: number;
+    matchedSummaries: string[];
+  }
+  | {
+    kind: 'style';
+    actorIdx: number;
+    boxIndex: number;
+    stage: 1 | 2 | 3 | 4 | 5;
+    partKey: ModularPartKey;
+    variant: HeadVariant;
+    summary: string;
+  }
+  | {
+    kind: 'shoot';
+    shooterIdx: number;
+    shooterBox: number;
+    targetIdx: number;
+    targetBox: number;
+    weaponVariant: PartVariant;
+    summary: string;
+  }
+  | {
+    kind: 'timeout';
+    actorIdx: number;
+    summary: string;
+  }
+  | {
+    kind: 'system';
+    summary: string;
+  };
+
+export interface OnlineMatchSnapshot {
+  competitors: Competitor[];
+  turn: number;
+  lastPage: number | null;
+  lastDigit: number | null;
+  log: RollLogEntry[];
+  status: 'PLAYING' | 'VICTORY' | 'GAME_OVER';
+  winnerIdx: number | null;
+  turnsTaken: number;
+  pagesFlipped: number;
+  pendingStylePick?: {
+    actorIdx: number;
+    boxIndex: number;
+    digit: number;
+    targetStage: 1 | 2 | 3 | 4 | 5;
+    partKey: ModularPartKey;
+    existingStyles: BoxPartStyles;
+    page: number;
+    rollNonce: number;
+  } | null;
+  turnDeadlineMs?: number | null;
+  lastAction?: OnlineLastAction | null;
+  nonce: number;
+}
+
+export type OnlineMessage =
+  | { v: 1; type: 'hello'; name: string; ink: string; numbers: number[] }
+  | { v: 1; type: 'ready'; ready: boolean }
+  | {
+    v: 1;
+    type: 'settings';
+    houseRules: HouseRules;
+    killsToWin: number;
+    turnTimerEnabled: boolean;
+    seed: number;
+  }
+  | { v: 1; type: 'start'; state: OnlineMatchSnapshot; startingTurnIdx: number }
+  | {
+      v: 1;
+      type: 'intent';
+      intentType: 'flip' | 'shoot' | 'style';
+      sourceBox?: number;
+      targetBox?: number;
+      variant?: number;
+    }
+  | {v: 1; type: 'state'; state: OnlineMatchSnapshot}
+  | {v: 1; type: 'rematch'; accept: boolean}
+  | {v: 1; type: 'ping'; ts: number}
+  | {v: 1; type: 'pong'; ts: number}
+  | {v: 1; type: 'emote'; emoteId: EmoteId}
+  | {v: 1; type: 'paused'; paused: boolean}
+  | {v: 1; type: 'leave'}
+  | {v: 1; type: 'error'; reason: 'full' | 'invalid'};

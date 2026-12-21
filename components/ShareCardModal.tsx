@@ -110,6 +110,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     const a = document.createElement('a');
     a.href = url;
     a.download = 'page-shot-scorecard.png';
+    a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -171,29 +172,35 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     gameAudio.playCrispClick();
     const canvas = canvasRef.current;
     const shareText = buildShareText();
-    const canShare =
-      typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-    if (canShare && canvas) {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
-        const blob = await canvasToPngBlob(canvas);
+        const blob = canvas ? await canvasToPngBlob(canvas) : null;
         if (blob && typeof File !== 'undefined') {
           const file = new File([blob], 'page-shot-scorecard.png', {
             type: 'image/png',
           });
-          const canFiles =
-            typeof navigator.canShare === 'function' &&
-            navigator.canShare({files: [file]});
-          if (canFiles) {
+          let canShareFiles = false;
+          try {
+            canShareFiles =
+              typeof navigator.canShare !== 'function' ||
+              navigator.canShare({files: [file]});
+          } catch {
+            canShareFiles = false;
+          }
+
+          if (canShareFiles) {
             await navigator.share({
               files: [file],
               title: 'Page Shot Scorecard',
               text: shareText,
+              url: data.challengeUrl,
             });
             grantShareReward('Scorecard shared!');
             return;
           }
         }
+
         await navigator.share({
           title: 'Page Shot Duel Challenge',
           text: shareText,
@@ -202,29 +209,33 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         grantShareReward('Challenge shared!');
         return;
       } catch (err) {
-        const name = err instanceof Error ? err.name : '';
-        if (name === 'AbortError') {
-          return;
-        }
-        // Fall through to download + copy fallback
+        const name = err instanceof DOMException ? err.name : '';
+        if (name === 'AbortError') return;
       }
     }
 
+    const copied = await copyTextWithFallback(buildShareText());
     const saved = await downloadPng();
-    await copyTextWithFallback(data.challengeUrl);
-    grantShareReward(
-      saved ? 'Image saved & challenge link copied!' : 'Challenge link copied!',
-    );
-  }, [buildShareText, copyTextWithFallback, data.challengeUrl, downloadPng, grantShareReward]);
+    if (copied || saved) {
+      grantShareReward(
+        saved ? 'Image saved & challenge text copied!' : 'Challenge text copied!',
+      );
+    } else {
+      gameAudio.playErrorBuzz();
+      showToast('Sharing is unavailable here. Open Share Score Card on a supported browser.');
+    }
+  }, [buildShareText, copyTextWithFallback, data.challengeUrl, downloadPng, grantShareReward, showToast]);
 
   const handleWhatsApp = useCallback(() => {
     gameAudio.playCrispClick();
     const url = `https://wa.me/?text=${encodeURIComponent(buildShareText())}`;
-    try {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } catch {
-      // ignore popup blocker
-    }
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
     grantShareReward('Opened WhatsApp share!');
   }, [buildShareText, grantShareReward]);
 

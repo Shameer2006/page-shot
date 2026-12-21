@@ -774,14 +774,14 @@ export const CPU_STYLE_PICK_TIMING = {
 } as const;
 
 export const ASSETS_MANIFEST: Record<string, string> = {
-  desk_background: 'assets/images/desk_background.png',
-  closed_book_prop: 'assets/images/closed_book_prop.png',
-  open_book_prop: 'assets/images/open_book_prop.png',
-  eraser_prop: 'assets/images/eraser_prop.png',
-  gold_star_stamp: 'assets/images/gold_star_stamp.png',
-  pencil_case_prop: 'assets/images/pencil_case_prop.png',
-  desk_ruler_prop: 'assets/images/desk_ruler_prop.png',
-  desk_protractor_prop: 'assets/images/desk_protractor_prop.png',
+  desk_background: '/assets/images/desk_background.png',
+  closed_book_prop: '/assets/images/closed_book_prop.png',
+  open_book_prop: '/assets/images/open_book_prop.png',
+  eraser_prop: '/assets/images/eraser_prop.png',
+  gold_star_stamp: '/assets/images/gold_star_stamp.png',
+  pencil_case_prop: '/assets/images/pencil_case_prop.png',
+  desk_ruler_prop: '/assets/images/desk_ruler_prop.png',
+  desk_protractor_prop: '/assets/images/desk_protractor_prop.png',
 };
 
-export const BACKGROUND_MUSIC_URL = 'assets/audio/bgm_classroom_desk.mp3';
+export const BACKGROUND_MUSIC_URL = '/assets/audio/bgm_classroom_desk.mp3';

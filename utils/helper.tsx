@@ -2258,6 +2258,7 @@ export type GamePhase =
  * The overall state of the game.
  */
 export interface GameState {
+  mode: 'cpu' | 'local';
   status: GamePhase;
   score: number;
   level: number;

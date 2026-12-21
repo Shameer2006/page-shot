@@ -922,6 +922,7 @@ export function createDefaultProfile(now = new Date()): PageShotProfile {
     equippedEmotes: [...DEFAULT_EQUIPPED_EMOTES],
     equipped: {...DEFAULT_EQUIPPED_COSMETICS},
     hasUnseenBadge: false,
+    lastShareRewardDate: '',
   };
 }
 
@@ -1120,6 +1121,10 @@ function sanitizeProfile(
       sound: normalizeLegacyCosmeticId('sound', raw.equipped?.sound),
     },
     hasUnseenBadge: Boolean(raw.hasUnseenBadge),
+    lastShareRewardDate:
+      typeof raw.lastShareRewardDate === 'string'
+        ? raw.lastShareRewardDate
+        : '',
   };
 
   sanitized.equippedEmotes = normalizeEquippedEmotes(
@@ -1349,6 +1354,7 @@ export function recordMatchEnd(
 ): {profile: PageShotProfile; report: MatchRewardReport} {
   const profile = sanitizeProfile(prevProfile, now);
   const newCompletions: CompletedBadgeNotice[] = [];
+  const inkBeforeLocalMatch = prevProfile.inkDrops;
 
   const prevScore = profile.duelScore;
   const prevRank = getRankForScore(prevScore);
@@ -1576,8 +1582,33 @@ export function recordMatchEnd(
     profile,
   );
 
+  if (summary.won && summary.challengeBeaten) {
+    inkEarned += 25;
+    profile.inkDrops += 25;
+    newCompletions.push({
+      kind: 'challenge',
+      label: 'Challenge Beaten!',
+      rewardText: '+25 Ink',
+    });
+  }
+
   if (newCompletions.length > 0) {
     profile.hasUnseenBadge = true;
+  }
+
+  if (summary.mode === 'local') {
+    const today = getTodayKey(now);
+    const used =
+      profile.localFriendRewardDate === today
+        ? Math.max(0, profile.localFriendRewardInk ?? 0)
+        : 0;
+    const remaining = Math.max(0, 50 - used);
+    const proposedInk = Math.max(0, profile.inkDrops - inkBeforeLocalMatch);
+    const allowedInk = Math.min(proposedInk, remaining);
+    profile.inkDrops = inkBeforeLocalMatch + allowedInk;
+    inkEarned = allowedInk;
+    profile.localFriendRewardDate = today;
+    profile.localFriendRewardInk = used + allowedInk;
   }
 
   saveProfile(profile);
@@ -1596,4 +1627,24 @@ export function recordMatchEnd(
       newCompletions,
     },
   };
+}
+
+/**
+ * Grants +10 Ink Drops for sharing a Score Card, strictly capped once per calendar day.
+ */
+export function claimDailyShareReward(
+  prevProfile: PageShotProfile,
+  now = new Date(),
+): {profile: PageShotProfile; rewarded: boolean; inkEarned: number} {
+  const today = getTodayKey(now);
+  if (prevProfile.lastShareRewardDate === today) {
+    return {profile: prevProfile, rewarded: false, inkEarned: 0};
+  }
+  const next: PageShotProfile = {
+    ...prevProfile,
+    inkDrops: prevProfile.inkDrops + 10,
+    lastShareRewardDate: today,
+  };
+  saveProfile(next);
+  return {profile: next, rewarded: true, inkEarned: 10};
 }

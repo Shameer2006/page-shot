@@ -31,9 +31,13 @@ export const DEFAULT_RULES = (): HouseRules => ({
 });
 
 export const DEFAULT_SETUP = (): MatchSetup => ({
+  mode: 'cpu',
   playerName: 'You',
   inkId: 'blue',
   digits: [2, 5, 7, 9],
+  friendName: 'Friend',
+  friendInkId: 'red',
+  friendDigits: [1, 3, 6, 8],
   rivalCount: 1,
   difficulty: 'normal',
 });
@@ -131,7 +135,14 @@ export function loadSetup(): MatchSetup {
       new Set(parsed.digits).size === 4 &&
       parsed.digits.every((d) => Number.isInteger(d) && d >= 0 && d <= 9);
 
+    const validFriendDigits =
+      Array.isArray(parsed.friendDigits) &&
+      parsed.friendDigits.length === 4 &&
+      new Set(parsed.friendDigits).size === 4 &&
+      parsed.friendDigits.every((d) => Number.isInteger(d) && d >= 0 && d <= 9);
+
     return {
+      mode: parsed.mode === 'local' ? 'local' : 'cpu',
       playerName:
         typeof parsed.playerName === 'string' && parsed.playerName.trim()
           ? parsed.playerName.trim().slice(0, 14)
@@ -140,6 +151,16 @@ export function loadSetup(): MatchSetup {
         ? (parsed.inkId as string)
         : fallback.inkId,
       digits: validDigits ? (parsed.digits as number[]) : fallback.digits,
+      friendName:
+        typeof parsed.friendName === 'string' && parsed.friendName.trim()
+          ? parsed.friendName.trim().slice(0, 14)
+          : fallback.friendName,
+      friendInkId: INK_PALETTE.some((i) => i.id === parsed.friendInkId)
+        ? (parsed.friendInkId as string)
+        : fallback.friendInkId,
+      friendDigits: validFriendDigits
+        ? (parsed.friendDigits as number[])
+        : fallback.friendDigits,
       rivalCount:
         parsed.rivalCount === 1 ||
         parsed.rivalCount === 2 ||
@@ -356,6 +377,26 @@ export function createCompetitors(
   };
 
   const competitors: Competitor[] = [human];
+
+  if (setup.mode === 'local') {
+    const friendInk =
+      INK_PALETTE.find((i) => i.id === setup.friendInkId && i.id !== human.inkId) ??
+      INK_PALETTE.find((i) => i.id !== human.inkId) ??
+      INK_PALETTE[1];
+    competitors.push({
+      id: 'friend',
+      name: setup.friendName.trim() || 'Friend',
+      isCpu: false,
+      inkId: friendInk.id,
+      inkHex: friendInk.hex,
+      inkSoftBg: friendInk.softBg,
+      kills: 0,
+      shotsFiredTotal: 0,
+      restTurns: 0,
+      boxes: [...setup.friendDigits].map((digit, idx) => createBox(idx, digit)),
+    });
+    return competitors;
+  }
 
   for (let i = 0; i < setup.rivalCount; i++) {
     const template = CPU_CLASSMATES[i] ?? {
@@ -691,27 +732,30 @@ export function applyHumanStylePick(
 
 /**
  * Generates a random textbook page number between minBookPage (10) and maxBookPage (999).
- * When Assist is enabled (single-player opt-in) on the human's turn, provides a gentle
- * lucky-roll nudge if an initial roll misses all of the human's digits.
+ * When an explicit deterministic `rng` is passed (Seeded Challenge duel), bypasses random
+ * assist nudges so every player gets the exact same book page sequence.
  */
 export function rollTextbookPage(
   humanDigits: number[],
   isHumanTurn: boolean,
   assistEnabled: boolean,
+  rng?: () => number,
 ): {page: number; digit: number} {
+  const rand = rng ?? Math.random;
   const minP = getConfig('minBookPage');
   const maxP = getConfig('maxBookPage');
-  let page = Math.floor(Math.random() * (maxP - minP + 1)) + minP;
+  let page = Math.floor(rand() * (maxP - minP + 1)) + minP;
   let digit = page % 10;
 
   if (
+    !rng &&
     isHumanTurn &&
     assistEnabled &&
     !humanDigits.includes(digit) &&
-    Math.random() < 0.18
+    rand() < 0.18
   ) {
     const luckyDigit =
-      humanDigits[Math.floor(Math.random() * humanDigits.length)];
+      humanDigits[Math.floor(rand() * humanDigits.length)];
     const tens = Math.floor(page / 10);
     page = Math.max(minP, Math.min(maxP, tens * 10 + luckyDigit));
     digit = page % 10;

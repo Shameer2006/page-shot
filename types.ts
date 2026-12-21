@@ -12,10 +12,16 @@ export interface HouseRules {
   cutsceneMode: CutsceneMode;
 }
 
+export type GameMode = 'cpu' | 'local';
+
 export interface MatchSetup {
+  mode: GameMode;
   playerName: string;
   inkId: string;
   digits: number[]; // 4 unique digits 0-9
+  friendName: string;
+  friendInkId: string;
+  friendDigits: number[];
   rivalCount: 1 | 2 | 3;
   difficulty: Difficulty;
 }
@@ -405,9 +411,13 @@ export interface PageShotProfile {
   equippedEmotes: EmoteId[]; // strictly length 6
   equipped: EquippedCosmetics;
   hasUnseenBadge: boolean;
+  lastShareRewardDate?: string; // YYYY-MM-DD anti-spam cap for +10 Ink daily share reward
+  localFriendRewardDate?: string;
+  localFriendRewardInk?: number;
 }
 
 export interface MatchOutcomeSummary {
+  mode: GameMode;
   won: boolean;
   difficulty: Difficulty;
   humanKills: number;
@@ -419,6 +429,7 @@ export interface MatchOutcomeSummary {
   erasedArmedOpponent: boolean;
   sharedRollBonusHit: boolean;
   playerDigits: number[];
+  challengeBeaten?: boolean;
 }
 
 export interface DuelScoreBreakdown {
@@ -431,7 +442,13 @@ export interface DuelScoreBreakdown {
 }
 
 export interface CompletedBadgeNotice {
-  kind: 'daily' | 'daily_bonus' | 'weekly' | 'achievement' | 'rank_unlock';
+  kind:
+    | 'daily'
+    | 'daily_bonus'
+    | 'weekly'
+    | 'achievement'
+    | 'rank_unlock'
+    | 'challenge';
   label: string;
   rewardText: string;
 }
@@ -456,4 +473,60 @@ export interface StreakLoginResult {
   usedFreePass: boolean;
   streakDropped: boolean;
   streakDays: number;
+}
+
+// ==================== SCORE CARD & SEEDED CHALLENGE LINK ====================
+
+export type ScoreCardFormat = 'square' | 'story';
+
+export interface ChallengePayload {
+  v: 1;
+  s: number; // 32-bit unsigned PRNG seed
+  n: string; // challenger nickname (sanitized max 14 chars)
+  d: [number, number, number, number]; // 4 unique digits 0-9
+  k: number; // killsToWin (2-5)
+  r: 1 | 2 | 3; // CPU rival count (1-3)
+  diff: Difficulty;
+  sr: 0 | 1; // shareRoll flag
+  my: number; // challenger kills
+  opp: number; // top rival kills
+  t: number; // turns/flips taken
+  won: 0 | 1; // did challenger win
+}
+
+export interface ScoreCardFighterSnapshot {
+  name: string;
+  inkHex: string;
+  specialInkId?: string;
+  penStyleId?: string;
+  isCpu: boolean;
+  stage: number;
+  partStyles: BoxPartStyles;
+  kills: number;
+  digit: number;
+}
+
+export interface MatchScoreCardData {
+  won: boolean;
+  challengeBeaten: boolean;
+  playerName: string;
+  rivalName: string;
+  playerKills: number;
+  rivalKills: number;
+  killsToWin: number;
+  pagesFlipped: number;
+  bulletsFired: number;
+  turnsTaken: number;
+  favoriteDigit: number;
+  difficulty: Difficulty;
+  rankLabel: string;
+  score: number;
+  winnerInkHex: string;
+  winnerSpecialInkId?: string;
+  paperStyleId: string;
+  deskThemeId: string;
+  playerFighter: ScoreCardFighterSnapshot;
+  rivalFighter: ScoreCardFighterSnapshot;
+  challengeCode: string;
+  challengeUrl: string;
 }

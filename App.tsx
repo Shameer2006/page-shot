@@ -19,12 +19,22 @@ import {
   Zap,
 } from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {
+  buildChallengeUrl,
+  clearChallengeParamFromUrl,
+  createMulberry32,
+  formatChallengeCode,
+  generateChallengeSeed,
+  parseChallengeFromSearch,
+  sanitizeNickname,
+} from './challenge';
 import {BookOpeningIntro} from './components/BookOpeningIntro';
 import {WinStampGraphic} from './components/CosmeticPreviews';
 import {CpuStylePickStrip} from './components/CpuStylePickStrip';
 import {DeskBackdrop} from './components/DeskBackdrop';
 import {DoodleBoxCard} from './components/DoodleBoxCard';
 import {FourNumberPicker} from './components/FourNumberPicker';
+import {ShareCardModal} from './components/ShareCardModal';
 import {
   EmoteSpeechBubble,
   EmoteTriggerButton,
@@ -78,6 +88,7 @@ import {
 import {
   buyCosmetic,
   buyEmote,
+  claimDailyShareReward,
   clearUnseenBadge,
   COSMETIC_CATALOG,
   equipCosmetic,
@@ -96,6 +107,7 @@ import {
   BoxKillFx,
   BoxRectSnapshot,
   BulletVfx,
+  ChallengePayload,
   Competitor,
   CpuStyleShowcaseState,
   Difficulty,
@@ -107,6 +119,7 @@ import {
   HouseRules,
   KillAnimState,
   MatchRewardReport,
+  MatchScoreCardData,
   MatchSetup,
   PageShotProfile,
   ParticleVfx,
@@ -115,6 +128,7 @@ import {
   PendingStylePick,
   PlayerStats,
   RollLogEntry,
+  ScoreCardFighterSnapshot,
   SoundPackId,
   StreakLoginResult,
   TurnPhase,
@@ -1650,6 +1664,16 @@ export default function App() {
   const [notebookHadUnseen, setNotebookHadUnseen] = useState(false);
   const [lastRewardReport, setLastRewardReport] =
     useState<MatchRewardReport | null>(null);
+  const [incomingChallenge, setIncomingChallenge] =
+    useState<ChallengePayload | null>(() => parseChallengeFromSearch());
+  const [activeChallenge, setActiveChallenge] =
+    useState<ChallengePayload | null>(null);
+  const activeChallengeRef = useRef<ChallengePayload | null>(null);
+  activeChallengeRef.current = activeChallenge;
+  const [challengeBeaten, setChallengeBeaten] = useState(false);
+  const challengeBeatenRef = useRef(false);
+  challengeBeatenRef.current = challengeBeaten;
+  const [isShareCardOpen, setIsShareCardOpen] = useState(false);
   // Book-opening intro plays ONCE on initial app launch (skipped for ?autoplay / saved Continue)
   const [introDone, setIntroDone] = useState<boolean>(
     () =>
@@ -1698,6 +1722,15 @@ export default function App() {
     const next = equipEmoteInSlot(profileRef.current, slotIndex, emoteId);
     profileRef.current = next;
     setProfile(next);
+  }, []);
+
+  const handleShareAction = useCallback(() => {
+    const res = claimDailyShareReward(profileRef.current);
+    if (res.rewarded) {
+      profileRef.current = res.profile;
+      setProfile(res.profile);
+    }
+    return {rewarded: res.rewarded, inkEarned: res.inkEarned};
   }, []);
 
   // Sync active Stationery Shop sound pack with Web Audio singleton (honors global mute)
@@ -1920,6 +1953,7 @@ export default function App() {
   const runWonRef = useRef(false);
 
   const [gameState, setGameState] = useState<GameState>({
+    mode: 'cpu',
     status: 'START',
     score: startScore,
     level: startLevel,
@@ -1970,6 +2004,7 @@ export default function App() {
   const [selectedShooterBox, setSelectedShooterBox] = useState<number | null>(
     null,
   );
+  const [pendingShot, setPendingShot] = useState<{rivalCompIdx: number; boxIdx: number} | null>(null);
   const [pendingStylePick, setPendingStylePick] =
     useState<PendingStylePick | null>(null);
   const pendingStylePickRef = useRef<PendingStylePick | null>(null);
@@ -2031,15 +2066,21 @@ export default function App() {
     turnsTaken: 0,
   });
 
-  // Per-match refs for accurate Homework / Weekly / Achievement / Rank accounting (NO mini goals)
+  // Per-match refs for accurate Homework / Weekly / Achievement / Rank accounting & Score Card stats
   const matchPartsSketchedRef = useRef(0);
   const matchPagesFlippedRef = useRef(0);
+  const matchBulletsFiredRef = useRef(0);
   const matchTurnsTakenRef = useRef(0);
   const matchHumanBoxesLostRef = useRef(0);
   const matchReachedAll4BulletRef = useRef(false);
   const matchArmedErasedRef = useRef(false);
   const matchSharedRollHitRef = useRef(false);
   const matchRecordedRef = useRef(false);
+  const matchDigitRollCountsRef = useRef<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const matchSeedRef = useRef<number>(generateChallengeSeed());
+  const pageRngRef = useRef<(() => number) | null>(null);
+  const lastFeaturedHumanBoxRef = useRef<ScoreCardFighterSnapshot | null>(null);
+  const lastFeaturedRivalBoxRef = useRef<ScoreCardFighterSnapshot | null>(null);
 
   // Refs synced with latest state for async turn sequencing without stale closures
   const competitorsRef = useRef(competitors);
@@ -2469,7 +2510,11 @@ export default function App() {
 
   // --- START / RESET / LIFECYCLE ---
   const startRun = useCallback(
-    (level: number, score: number) => {
+    (
+      level: number,
+      score: number,
+      challengeOverride?: ChallengePayload | null,
+    ) => {
       clearAllTimers();
       clearAllEmoteTimers(true);
       bulletsVfxRef.current = [];
@@ -2482,9 +2527,44 @@ export default function App() {
       duelResolutionRef.current = null;
       setPageBumpNonce(0);
 
+      // Deterministic seed setup for every duel (and exact replay for accepted Challenge links)
+      const ch = challengeOverride ?? null;
+      const runSeed = ch ? ch.s : generateChallengeSeed();
+      matchSeedRef.current = runSeed;
+      pageRngRef.current = createMulberry32(runSeed);
+      activeChallengeRef.current = ch;
+      setActiveChallenge(ch);
+      challengeBeatenRef.current = false;
+      setChallengeBeaten(false);
+      setIsShareCardOpen(false);
+
+      const effectiveSetup: MatchSetup = ch
+        ? {
+            ...setupRef.current,
+            digits: [...ch.d],
+            rivalCount: ch.r,
+            difficulty: ch.diff,
+          }
+        : setupRef.current;
+
+      const effectiveRules: HouseRules = ch
+        ? {
+            ...rulesRef.current,
+            killsToWin: ch.k,
+            shareRoll: ch.sr === 1,
+          }
+        : rulesRef.current;
+
+      if (ch) {
+        setupRef.current = effectiveSetup;
+        rulesRef.current = effectiveRules;
+        setSetup(effectiveSetup);
+        setRules(effectiveRules);
+      }
+
       const freshCompetitors = createCompetitors(
-        setupRef.current,
-        rulesRef.current,
+        effectiveSetup,
+        effectiveRules,
         {
           specialInkId: profileRef.current.equipped.ink,
           penStyleId: profileRef.current.equipped.pen,
@@ -2507,13 +2587,19 @@ export default function App() {
       setPendingStylePick(null);
       setCpuStyleShowcase(null);
       setLastRoll(null);
-      setStatusBanner('Your turn! Flip the book to sketch.');
+      setStatusBanner(
+        ch
+          ? `Challenge from ${ch.n}! Flip the book to start!`
+          : 'Your turn! Flip the book to sketch.',
+      );
       setRollLog([
         {
           id: logIdRef.current++,
-          actorName: 'Match',
-          actorInk: '#D85A30',
-          summary: `First to ${rulesRef.current.killsToWin} knockouts wins!`,
+          actorName: ch ? 'Challenge' : 'Match',
+          actorInk: ch ? '#16A34A' : '#D85A30',
+          summary: ch
+            ? `Seed ${formatChallengeCode(ch.s)} · Beat ${ch.my}–${ch.opp} in ${ch.t} flips!`
+            : `First to ${effectiveRules.killsToWin} knockouts wins!`,
           kind: 'system',
         },
       ]);
@@ -2527,12 +2613,16 @@ export default function App() {
       setLastRewardReport(null);
       matchPartsSketchedRef.current = 0;
       matchPagesFlippedRef.current = 0;
+      matchBulletsFiredRef.current = 0;
       matchTurnsTakenRef.current = 0;
       matchHumanBoxesLostRef.current = 0;
       matchReachedAll4BulletRef.current = false;
       matchArmedErasedRef.current = false;
       matchSharedRollHitRef.current = false;
       matchRecordedRef.current = false;
+      matchDigitRollCountsRef.current = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      lastFeaturedHumanBoxRef.current = null;
+      lastFeaturedRivalBoxRef.current = null;
       setIsGameMenuOpen(false);
       setIsHowToPlayOpen(false);
       setIsNotebookOpen(false);
@@ -2542,6 +2632,7 @@ export default function App() {
 
       setGameState((prev) => ({
         ...prev,
+        mode: effectiveSetup.mode,
         status: 'PLAYING',
         level,
         score,
@@ -2554,6 +2645,20 @@ export default function App() {
     [clearAllEmoteTimers, clearAllTimers, sdk],
   );
 
+  const handleDismissChallenge = useCallback(() => {
+    gameAudio.playCrispClick();
+    setIncomingChallenge(null);
+    clearChallengeParamFromUrl();
+  }, []);
+
+  const handleAcceptChallenge = useCallback(() => {
+    if (!incomingChallenge) return;
+    gameAudio.playConfirmSelect();
+    const accepted = incomingChallenge;
+    setIncomingChallenge(null);
+    startRun(1, 0, accepted);
+  }, [incomingChallenge, startRun]);
+
   const initGame = useCallback(() => {
     if (persistenceEnabled && !runWonRef.current) {
       startRun(gameStateRef.current.level, levelStartScoreRef.current);
@@ -2563,6 +2668,20 @@ export default function App() {
   }, [startRun, persistenceEnabled]);
 
   const resetGame = useCallback(() => {
+    if (setupRef.current.mode === 'local') {
+      const swapped: MatchSetup = {
+        ...setupRef.current,
+        playerName: setupRef.current.friendName,
+        inkId: setupRef.current.friendInkId,
+        digits: [...setupRef.current.friendDigits],
+        friendName: setupRef.current.playerName,
+        friendInkId: setupRef.current.inkId,
+        friendDigits: [...setupRef.current.digits],
+      };
+      setupRef.current = swapped;
+      setSetup(swapped);
+      saveSetup(swapped);
+    }
     startRun(1, 0);
   }, [startRun]);
 
@@ -2605,6 +2724,9 @@ export default function App() {
     setIsHowToPlayOpen(false);
     setIsNotebookOpen(false);
     setIsRollLogOpen(false);
+    setIsShareCardOpen(false);
+    setActiveChallenge(null);
+    activeChallengeRef.current = null;
     setGameState((prev) => ({...prev, status: 'START'}));
   }, [clearAllEmoteTimers, clearAllTimers]);
 
@@ -2659,6 +2781,17 @@ export default function App() {
           summary: 'Resting (skipped turn after shot)',
           kind: 'rest',
         });
+        if (setupRef.current.mode === 'local') {
+          const swapped = [latestCompetitors[1], latestCompetitors[0]].filter(Boolean) as Competitor[];
+          competitorsRef.current = swapped;
+          setCompetitors(swapped);
+          setActiveTurnIdx(0);
+          activeTurnIdxRef.current = 0;
+          setTurnPhase('PLAYER_FLIP');
+          turnPhaseRef.current = 'PLAYER_FLIP';
+          setStatusBanner(`${swapped[0]?.name ?? 'Friend'}'s turn! Flip the book to roll a page.`);
+          return;
+        }
         setTurnPhase('CPU_THINKING');
         turnPhaseRef.current = 'CPU_THINKING';
         const restDelayMs = Math.max(
@@ -2668,6 +2801,21 @@ export default function App() {
         scheduleTimer(() => {
           advanceTurn(nextIdx, updated);
         }, restDelayMs);
+        return;
+      }
+
+      if (setupRef.current.mode === 'local') {
+        const swapped = [latestCompetitors[1], latestCompetitors[0]].filter(Boolean) as Competitor[];
+        competitorsRef.current = swapped;
+        setCompetitors(swapped);
+        const nextLocal = swapped[0];
+        setViewedRivalIdx(1);
+        setTurnPhase('PLAYER_FLIP');
+        turnPhaseRef.current = 'PLAYER_FLIP';
+        setActiveTurnIdx(0);
+        activeTurnIdxRef.current = 0;
+        setSelectedShooterBox(null);
+        setStatusBanner(`${nextLocal?.name ?? 'Friend'}'s turn! Flip the book to roll a page.`);
         return;
       }
 
@@ -2807,12 +2955,16 @@ export default function App() {
         setIsEmoteTrayOpen(false);
 
         const humanWon = !updatedShooter.isCpu;
+        const beatChallenge = humanWon && Boolean(activeChallengeRef.current);
+        challengeBeatenRef.current = beatChallenge;
+        setChallengeBeaten(beatChallenge);
         if (!matchRecordedRef.current) {
           matchRecordedRef.current = true;
           const humanComp = resolved[0];
           const {profile: nextProfile, report} = recordMatchEnd(
             profileRef.current,
             {
+              mode: setupRef.current.mode,
               won: humanWon,
               difficulty: setupRef.current.difficulty,
               humanKills: humanComp?.kills ?? 0,
@@ -2824,6 +2976,7 @@ export default function App() {
               erasedArmedOpponent: matchArmedErasedRef.current,
               sharedRollBonusHit: matchSharedRollHitRef.current,
               playerDigits: humanComp?.boxes.map((b) => b.digit) ?? [],
+              challengeBeaten: beatChallenge,
             },
           );
           profileRef.current = nextProfile;
@@ -2978,6 +3131,55 @@ export default function App() {
       const shooterBox = shooter.boxes[shooterBoxIdx];
       const victimBox = victim.boxes[targetBoxIdx];
       if (!shooterBox || !victimBox || shooterBox.stage < 6) return;
+
+      // Track real shots fired & snapshot customized fighters for the Share Score Card
+      if (!shooter.isCpu) {
+        matchBulletsFiredRef.current += 1;
+        lastFeaturedHumanBoxRef.current = {
+          name: shooter.name,
+          inkHex: shooter.inkHex,
+          specialInkId: shooter.specialInkId,
+          penStyleId: shooter.penStyleId,
+          isCpu: false,
+          stage: shooterBox.stage,
+          partStyles: {...shooterBox.partStyles},
+          kills: shooter.kills + 1,
+          digit: shooterBox.digit,
+        };
+      } else {
+        lastFeaturedRivalBoxRef.current = {
+          name: shooter.name,
+          inkHex: shooter.inkHex,
+          isCpu: true,
+          stage: shooterBox.stage,
+          partStyles: {...shooterBox.partStyles},
+          kills: shooter.kills + 1,
+          digit: shooterBox.digit,
+        };
+      }
+      if (!victim.isCpu && victimBox.stage > 0 && !lastFeaturedHumanBoxRef.current) {
+        lastFeaturedHumanBoxRef.current = {
+          name: victim.name,
+          inkHex: victim.inkHex,
+          specialInkId: victim.specialInkId,
+          penStyleId: victim.penStyleId,
+          isCpu: false,
+          stage: victimBox.stage,
+          partStyles: {...victimBox.partStyles},
+          kills: victim.kills,
+          digit: victimBox.digit,
+        };
+      } else if (victim.isCpu && victimBox.stage > 0 && !lastFeaturedRivalBoxRef.current) {
+        lastFeaturedRivalBoxRef.current = {
+          name: victim.name,
+          inkHex: victim.inkHex,
+          isCpu: true,
+          stage: victimBox.stage,
+          partStyles: {...victimBox.partStyles},
+          kills: victim.kills,
+          digit: victimBox.digit,
+        };
+      }
 
       // Ensure the involved rival is visible on the upper notebook row
       if (targetCompIdx > 0) {
@@ -3527,8 +3729,13 @@ export default function App() {
         const {page, digit} = rollTextbookPage(
           humanDigits,
           actorIdx === 0,
-          assistOnRef.current,
+          assistOnRef.current && !activeChallengeRef.current,
+          pageRngRef.current ?? undefined,
         );
+        if (digit >= 0 && digit <= 9) {
+          matchDigitRollCountsRef.current[digit] =
+            (matchDigitRollCountsRef.current[digit] ?? 0) + 1;
+        }
         const rollNonce = nonceRef.current++;
 
         const result = applyRolledDigit(
@@ -3811,9 +4018,9 @@ export default function App() {
   const handleTargetRivalBox = useCallback(
     (rivalCompIdx: number, boxIdx: number) => {
       if (!isHumanAiming || selectedShooterBox === null) return;
-      executeShot(0, selectedShooterBox, rivalCompIdx, boxIdx);
+      setPendingShot({rivalCompIdx, boxIdx});
     },
-    [executeShot, isHumanAiming, selectedShooterBox],
+    [isHumanAiming, selectedShooterBox],
   );
 
   // --- KEYBOARD SHORTCUTS (Space/Enter, 1-4, S, E, M/Esc) ---
@@ -3848,6 +4055,7 @@ export default function App() {
         (key === 'e' || key === 'E') &&
         !isGameMenuOpen &&
         !isHowToPlayOpen &&
+        !isShareCardOpen &&
         !pendingStylePickRef.current &&
         !activeDuelRef.current
       ) {
@@ -3982,6 +4190,7 @@ export default function App() {
     isHowToPlayOpen,
     isHumanAiming,
     isNotebookOpen,
+    isShareCardOpen,
     returnToSetup,
     safeRivalIdx,
   ]);
@@ -4252,7 +4461,13 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [assetsReady, isPageVisible]);
 
-  const canStartFromSetup = setup.digits.length === 4;
+  const canStartFromSetup =
+    setup.digits.length === 4 &&
+    new Set(setup.digits).size === 4 &&
+    (setup.mode === 'cpu' ||
+      (setup.friendDigits.length === 4 &&
+        new Set(setup.friendDigits).size === 4 &&
+        setup.inkId !== setup.friendInkId));
 
   const activeSetupInk =
     INK_PALETTE.find((i) => i.id === setup.inkId) ?? INK_PALETTE[0];
@@ -4278,6 +4493,154 @@ export default function App() {
     assetsReady &&
     !['GAME_OVER', 'VICTORY'].includes(gameState.status) &&
     !isGameMenuOpen;
+
+  // Build crisp Share Score Card data + deterministic seeded challenge URL when match ends
+  const scoreCardData = useMemo<MatchScoreCardData | null>(() => {
+    if (gameState.status !== 'VICTORY' && gameState.status !== 'GAME_OVER') {
+      return null;
+    }
+    const humanComp = competitors[0];
+    if (!humanComp) return null;
+    const cpuList = competitors.slice(1);
+    const topRival =
+      [...cpuList].sort((a, b) => b.kills - a.kills)[0] ?? cpuList[0];
+    const rivalKills = topRival?.kills ?? 0;
+    const playerKills = humanComp.kills;
+    const won = gameState.status === 'VICTORY';
+
+    const bestHumanBox =
+      [...humanComp.boxes].sort(
+        (a, b) => b.stage - a.stage || b.shotsFired - a.shotsFired,
+      )[0] ?? humanComp.boxes[0];
+    const bestRivalBox = topRival
+      ? [...topRival.boxes].sort(
+          (a, b) => b.stage - a.stage || b.shotsFired - a.shotsFired,
+        )[0] ?? topRival.boxes[0]
+      : undefined;
+
+    const playerFighter: ScoreCardFighterSnapshot =
+      lastFeaturedHumanBoxRef.current &&
+      lastFeaturedHumanBoxRef.current.stage >= (bestHumanBox?.stage ?? 0)
+        ? {
+            ...lastFeaturedHumanBoxRef.current,
+            name: humanComp.name,
+            inkHex: humanComp.inkHex,
+            specialInkId: humanComp.specialInkId,
+            penStyleId: humanComp.penStyleId,
+            kills: playerKills,
+          }
+        : {
+            name: humanComp.name,
+            inkHex: humanComp.inkHex,
+            specialInkId: humanComp.specialInkId,
+            penStyleId: humanComp.penStyleId,
+            isCpu: false,
+            stage: bestHumanBox?.stage ?? 1,
+            partStyles: bestHumanBox
+              ? {...bestHumanBox.partStyles}
+              : createEmptyPartStyles(),
+            kills: playerKills,
+            digit: bestHumanBox?.digit ?? setup.digits[0] ?? 2,
+          };
+
+    const rivalFighter: ScoreCardFighterSnapshot =
+      lastFeaturedRivalBoxRef.current &&
+      lastFeaturedRivalBoxRef.current.stage >= (bestRivalBox?.stage ?? 0)
+        ? {
+            ...lastFeaturedRivalBoxRef.current,
+            name: topRival?.name ?? 'CPU',
+            inkHex: topRival?.inkHex ?? '#DC2626',
+            kills: rivalKills,
+          }
+        : {
+            name: topRival?.name ?? 'CPU',
+            inkHex: topRival?.inkHex ?? '#DC2626',
+            isCpu: true,
+            stage: bestRivalBox?.stage ?? 1,
+            partStyles: bestRivalBox
+              ? {...bestRivalBox.partStyles}
+              : createEmptyPartStyles(),
+            kills: rivalKills,
+            digit: bestRivalBox?.digit ?? 0,
+          };
+
+    // Most-rolled digit (fallback: highest-stage human box digit)
+    const counts = matchDigitRollCountsRef.current;
+    let bestDigit = bestHumanBox?.digit ?? setup.digits[0] ?? 0;
+    let maxRollCount = 0;
+    for (let d = 0; d < 10; d++) {
+      if ((counts[d] ?? 0) > maxRollCount) {
+        maxRollCount = counts[d];
+        bestDigit = d;
+      }
+    }
+
+    const safeDigits = humanComp.boxes.map((b) => b.digit);
+    const payloadDigits: [number, number, number, number] = [
+      safeDigits[0] ?? 2,
+      safeDigits[1] ?? 5,
+      safeDigits[2] ?? 7,
+      safeDigits[3] ?? 9,
+    ];
+    const seed = matchSeedRef.current >>> 0;
+    const challengePayload: ChallengePayload = {
+      v: 1,
+      s: seed,
+      n: sanitizeNickname(humanComp.name),
+      d: payloadDigits,
+      k: Math.max(2, Math.min(5, rules.killsToWin)),
+      r: setup.rivalCount,
+      diff: setup.difficulty,
+      sr: rules.shareRoll ? 1 : 0,
+      my: Math.min(9, playerKills),
+      opp: Math.min(9, rivalKills),
+      t: Math.min(9999, matchTurnsTakenRef.current),
+      won: won ? 1 : 0,
+    };
+
+    const challengeUrl = buildChallengeUrl(challengePayload);
+    const challengeCode = formatChallengeCode(seed);
+
+    return {
+      won,
+      challengeBeaten,
+      playerName: humanComp.name,
+      rivalName: topRival?.name ?? 'CPU',
+      playerKills,
+      rivalKills,
+      killsToWin: rules.killsToWin,
+      pagesFlipped: matchPagesFlippedRef.current,
+      bulletsFired: matchBulletsFiredRef.current,
+      turnsTaken: matchTurnsTakenRef.current,
+      favoriteDigit: bestDigit,
+      difficulty: setup.difficulty,
+      rankLabel: getRankForScore(profile.duelScore).label,
+      score: gameState.score,
+      winnerInkHex: won
+        ? humanComp.inkHex
+        : topRival?.inkHex ?? '#DC2626',
+      winnerSpecialInkId: won ? humanComp.specialInkId : undefined,
+      paperStyleId: profile.equipped.paper,
+      deskThemeId: profile.equipped.desk,
+      playerFighter,
+      rivalFighter,
+      challengeCode,
+      challengeUrl,
+    };
+  }, [
+    challengeBeaten,
+    competitors,
+    gameState.score,
+    gameState.status,
+    profile.duelScore,
+    profile.equipped.desk,
+    profile.equipped.paper,
+    rules.killsToWin,
+    rules.shareRoll,
+    setup.difficulty,
+    setup.digits,
+    setup.rivalCount,
+  ]);
 
   // Prop aspect ratios from CONFIG (exact from read_assets_metadata)
   const closedBookAspect = getConfig('assetClosedBookAspectRatio');
@@ -4417,6 +4780,12 @@ export default function App() {
             <span className="max-[400px]:hidden">Pts:</span>
             <span>{gameState.score}</span>
           </div>
+
+          {gameState.status === 'PLAYING' && activeChallenge && (
+            <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap bg-[#DCFCE7] text-[#14532D] border border-[#16A34A]">
+              <span>Challenge</span>
+            </div>
+          )}
         </div>
 
         {/* Strictly Top-Right: Persistent Game Menu Button */}
@@ -5041,6 +5410,42 @@ export default function App() {
                   ))}
                 </div>
 
+                {/* Seeded Challenge Banner (shown only when launched with a valid ?ch=... link) */}
+                {incomingChallenge && (
+                  <div className="relative z-10 w-full max-w-[540px] mx-auto rounded-xl bg-[#FEF9C3] border-[2.5px] border-[#16A34A] shadow-[3px_3px_0px_#16A34A] p-2.5 sm:p-3 flex flex-col gap-2 text-center">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0 text-left sm:text-center">
+                        <div className="font-stamp text-xl sm:text-2xl font-bold text-[#14532D] leading-tight">
+                          {incomingChallenge.n} challenged you!
+                        </div>
+                        <p className="text-[11px] sm:text-xs font-bold text-[#1E293B] leading-snug">
+                          Can you beat{' '}
+                          <span className="text-[#D85A30]">
+                            {incomingChallenge.my}–{incomingChallenge.opp}
+                          </span>{' '}
+                          in <b>{incomingChallenge.t} flips</b>? Same book
+                          pages, same rules ({incomingChallenge.diff}, first to{' '}
+                          {incomingChallenge.k})!
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleDismissChallenge}
+                        aria-label="Dismiss challenge"
+                        className="shrink-0 w-8 h-8 rounded-lg bg-white hover:bg-red-50 border-2 border-[#231F20]/50 inline-flex items-center justify-center text-[#1E293B] cursor-pointer">
+                        <X size={15} />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAcceptChallenge}
+                      className="w-full min-h-[44px] px-4 py-1.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white border-2 border-[#231F20] shadow-[2px_2px_0px_#231F20] font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+                      <Play size={16} className="fill-white" />
+                      <span>Accept Challenge</span>
+                    </button>
+                  </div>
+                )}
+
                 {/* Forgiving Daily Streak Login Toast */}
                 {streakToast && (
                   <button
@@ -5176,6 +5581,11 @@ export default function App() {
                   </button>
                 </div>
 
+                <section className="relative z-10 w-full max-w-[540px] mx-auto grid grid-cols-2 gap-2">
+                  <button type="button" aria-pressed={setup.mode === 'cpu'} onClick={() => setSetup((prev) => ({...prev, mode: 'cpu'}))} className={`min-h-[48px] rounded-xl border-2 border-[#231F20] font-bold ${setup.mode === 'cpu' ? 'bg-[#231F20] text-[#FBE98A]' : 'bg-[#FDF8EC] text-[#1E293B]'}`}>Play vs CPU</button>
+                  <button type="button" aria-pressed={setup.mode === 'local'} onClick={() => setSetup((prev) => ({...prev, mode: 'local'}))} className={`min-h-[48px] rounded-xl border-2 border-[#231F20] font-bold ${setup.mode === 'local' ? 'bg-[#231F20] text-[#FBE98A]' : 'bg-[#FDF8EC] text-[#1E293B]'}`}>Play vs Friend (same device)</button>
+                </section>
+
                 {/* DIRECT 4-BOX NUMBER PICKER (Centered front-and-center inside Main Menu!) */}
                 <section className="relative z-10 w-full mx-auto rounded-xl bg-white/90 border-2 border-[#231F20]/80 shadow-[3px_3px_0px_rgba(35,31,32,0.16)] p-2.5 sm:p-3">
                   <FourNumberPicker
@@ -5190,6 +5600,26 @@ export default function App() {
                     }
                   />
                 </section>
+
+                {setup.mode === 'local' && (
+                  <section className="relative z-10 w-full mx-auto rounded-xl bg-white/90 border-2 border-[#231F20]/80 p-2.5 sm:p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="pageshot-friend-name" className="text-xs sm:text-sm font-bold text-[#334155] text-center">Friend Name</label>
+                      <input id="pageshot-friend-name" type="text" maxLength={14} value={setup.friendName} onChange={(e) => setSetup((prev) => ({...prev, friendName: e.target.value}))} className="w-full min-h-[44px] px-3 rounded-xl border-2 border-[#231F20]/70 bg-[#FDF8EC] text-center font-bold" />
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-xs sm:text-sm font-bold text-[#334155]">Friend Ink Color</span>
+                      <div className="flex flex-wrap gap-2 justify-center">
+                        {INK_PALETTE.map((ink) => (
+                          <button key={ink.id} type="button" title={ink.name} aria-label={ink.name} onClick={() => setSetup((prev) => ({...prev, friendInkId: ink.id}))} className={`w-8 h-8 rounded-full border-2 ${setup.friendInkId === ink.id ? 'ring-2 ring-[#D85A30] scale-110 border-[#231F20]' : ink.id === setup.inkId ? 'opacity-30 border-black/20' : 'border-black/30'}`} style={{backgroundColor: ink.hex}} disabled={ink.id === setup.inkId} />
+                        ))}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <FourNumberPicker centered digits={setup.friendDigits} inkHex={INK_PALETTE.find((i) => i.id === setup.friendInkId)?.hex ?? '#DC2626'} label="Friend's 4 Numbers" onChange={(friendDigits) => setSetup((prev) => ({...prev, friendDigits}))} />
+                    </div>
+                  </section>
+                )}
 
                 {/* CENTERED MATCH CONTROLS: Name, Ink Swatches, CPU Rivals, Difficulty, Kills to Win */}
                 <section className="relative z-10 w-full mx-auto rounded-xl bg-white/90 border-2 border-[#231F20]/80 shadow-[3px_3px_0px_rgba(35,31,32,0.16)] p-2.5 sm:p-3 flex flex-col gap-2.5">
@@ -5246,10 +5676,13 @@ export default function App() {
                               }}
                               title={ink.name}
                               aria-label={ink.name}
+                              disabled={setup.mode === 'local' && ink.id === setup.friendInkId}
                               className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-transform cursor-pointer ${
                                 active
                                   ? 'scale-110 border-[#231F20] ring-2 ring-[#D85A30] shadow-[2px_2px_0px_#231F20]'
-                                  : 'border-black/30 hover:scale-105'
+                                  : setup.mode === 'local' && ink.id === setup.friendInkId
+                                    ? 'opacity-30 border-black/20 cursor-not-allowed'
+                                    : 'border-black/30 hover:scale-105'
                               }`}
                               style={{backgroundColor: ink.hex}}
                             />
@@ -5281,7 +5714,8 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Row 2: Centered CPU Rivals (1–3), Difficulty (Easy/Normal/Hard), Kills to Win (2–5) */}
+                  {/* Row 2: CPU controls remain CPU-only; local hot-seat keeps shared house rules below */}
+                  {setup.mode === 'cpu' && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                     {/* CPU Rival Count */}
                     <div className="flex flex-col items-center text-center gap-1">
@@ -5382,6 +5816,7 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+                  )}
                 </section>
 
                 {/* Collapsible "How to Play & FAQ" Notebook Flap (centered flap header, collapsed by default; preserves SEO/AEO semantics) */}
@@ -5511,6 +5946,24 @@ export default function App() {
       )}
 
       {/* ==================== ENLARGED IN-MATCH MENU DRAWER + MY NUMBERS EDITOR ==================== */}
+      {pendingShot && gameState.status === 'PLAYING' && (
+        <MenuOverlay tone="danger" zIndex={72} autoFocus={true}>
+          <div className="w-full max-w-sm mx-auto bg-[#FDF8EC] border-[3px] border-[#231F20] rounded-xl p-5 text-center shadow-[5px_5px_0px_#231F20]">
+            <h2 className="font-stamp text-2xl font-bold text-[#1E293B]">Erase this fighter?</h2>
+            <p className="mt-2 text-sm font-bold text-[#475569]">
+              {competitors[pendingShot.rivalCompIdx]?.name} · Box #{competitors[pendingShot.rivalCompIdx]?.boxes[pendingShot.boxIdx]?.digit}
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setPendingShot(null)} className="min-h-[48px] rounded-xl border-2 border-[#231F20] bg-white font-bold">Cancel</button>
+              <button type="button" onClick={() => {
+                if (selectedShooterBox !== null) executeShot(0, selectedShooterBox, pendingShot.rivalCompIdx, pendingShot.boxIdx);
+                setPendingShot(null);
+              }} className="min-h-[48px] rounded-xl border-2 border-[#231F20] bg-[#DC2626] text-white font-bold">Erase</button>
+            </div>
+          </div>
+        </MenuOverlay>
+      )}
+
       {isGameMenuOpen && gameState.status === 'PLAYING' && (
         <MenuOverlay
           layout="fill"
@@ -5979,6 +6432,11 @@ export default function App() {
                   <p className="text-xs sm:text-sm font-bold text-[#475569]">
                     {winnerName} ruled the notebook!
                   </p>
+                  {challengeBeaten && (
+                    <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-[#FEF9C3] border-2 border-[#16A34A] text-[10px] sm:text-[11px] font-bold text-[#15803D] -rotate-2">
+                      CHALLENGE BEATEN! (+25 Ink)
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -6064,7 +6522,7 @@ export default function App() {
                 </div>
               )}
 
-              <div className="w-full grid grid-cols-1 [@media(max-height:450px)]:grid-cols-2 gap-2">
+              <div className="w-full grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   autoFocus
@@ -6073,33 +6531,48 @@ export default function App() {
                     gameAudio.playCrispClick();
                     resetGame();
                   }}
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#16A34A] text-white border-2 border-[#2B2B2B] shadow-[3px_3px_0px_#2B2B2B] hover:bg-[#15803D] font-bold text-base flex items-center justify-center gap-2">
-                  <RotateCw size={18} />
-                  <span>PLAY AGAIN</span>
+                  className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-[#16A34A] text-white border-2 border-[#2B2B2B] shadow-[3px_3px_0px_#2B2B2B] hover:bg-[#15803D] font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+                  <RotateCw size={17} className="shrink-0" />
+                  <span className="whitespace-nowrap">{setup.mode === 'local' ? 'REMATCH · SWAP START' : 'PLAY AGAIN'}</span>
                 </button>
-                <div className="grid grid-cols-2 gap-2">
-                  <EmoteTriggerButton
-                    isOpen={isEmoteTrayOpen}
-                    cooldownProgress={playerEmoteCooldown}
-                    showKeyHint={!showTouchControls}
-                    label="Emotes"
-                    className="w-full min-h-[48px]"
-                    onClick={() => {
-                      gameAudio.playCrispClick();
-                      setIsEmoteTrayOpen((prev) => !prev);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      gameAudio.playCrispClick();
-                      returnToSetup();
-                    }}
-                    className="w-full min-h-[48px] px-2.5 py-2 rounded-xl bg-[#FBE98A] text-[#1E293B] border-2 border-[#2B2B2B] shadow-[2px_2px_0px_#2B2B2B] hover:bg-[#FDE047] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
-                    <Settings size={16} className="shrink-0" />
-                    <span className="whitespace-nowrap">Setup</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setIsEmoteTrayOpen(false);
+                    setIsShareCardOpen(true);
+                  }}
+                  className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-[#DBEAFE] text-[#1E293B] border-2 border-[#2B2B2B] shadow-[3px_3px_0px_#2B2B2B] hover:bg-[#BFDBFE] font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                  </svg>
+                  <span className="whitespace-nowrap">Share Card</span>
+                </button>
+                <EmoteTriggerButton
+                  isOpen={isEmoteTrayOpen}
+                  cooldownProgress={playerEmoteCooldown}
+                  showKeyHint={!showTouchControls}
+                  label="Emotes"
+                  className="w-full min-h-[48px]"
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setIsEmoteTrayOpen((prev) => !prev);
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    returnToSetup();
+                  }}
+                  className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-[#FBE98A] text-[#1E293B] border-2 border-[#2B2B2B] shadow-[2px_2px_0px_#2B2B2B] hover:bg-[#FDE047] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Settings size={16} className="shrink-0" />
+                  <span className="whitespace-nowrap">BACK TO MENU</span>
+                </button>
               </div>
             </div>
           </div>
@@ -6231,46 +6704,71 @@ export default function App() {
                 </div>
               )}
 
-              <div className="w-full grid grid-cols-1 [@media(max-height:450px)]:grid-cols-2 gap-2">
+              <div className="w-full grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   autoFocus
                   data-testid="start-button"
                   onClick={() => {
                     gameAudio.playCrispClick();
-                    initGame();
+                    resetGame();
                   }}
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#D85A30] text-white border-2 border-[#2B2B2B] shadow-[3px_3px_0px_#2B2B2B] hover:bg-[#C24921] font-bold text-base flex items-center justify-center gap-2">
-                  <RotateCw size={18} />
-                  <span>TRY AGAIN</span>
+                  className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-[#D85A30] text-white border-2 border-[#2B2B2B] shadow-[3px_3px_0px_#2B2B2B] hover:bg-[#C24921] font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+                  <RotateCw size={17} className="shrink-0" />
+                  <span className="whitespace-nowrap">{setup.mode === 'local' ? 'REMATCH · SWAP START' : 'TRY AGAIN'}</span>
                 </button>
-                <div className="grid grid-cols-2 gap-2">
-                  <EmoteTriggerButton
-                    isOpen={isEmoteTrayOpen}
-                    cooldownProgress={playerEmoteCooldown}
-                    showKeyHint={!showTouchControls}
-                    label="Emotes"
-                    className="w-full min-h-[48px]"
-                    onClick={() => {
-                      gameAudio.playCrispClick();
-                      setIsEmoteTrayOpen((prev) => !prev);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      gameAudio.playCrispClick();
-                      returnToSetup();
-                    }}
-                    className="w-full min-h-[48px] px-2.5 py-2 rounded-xl bg-[#FBE98A] text-[#1E293B] border-2 border-[#2B2B2B] shadow-[2px_2px_0px_#2B2B2B] hover:bg-[#FDE047] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
-                    <Settings size={16} className="shrink-0" />
-                    <span className="whitespace-nowrap">Setup</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setIsEmoteTrayOpen(false);
+                    setIsShareCardOpen(true);
+                  }}
+                  className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-[#DBEAFE] text-[#1E293B] border-2 border-[#2B2B2B] shadow-[3px_3px_0px_#2B2B2B] hover:bg-[#BFDBFE] font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                  </svg>
+                  <span className="whitespace-nowrap">Share Card</span>
+                </button>
+                <EmoteTriggerButton
+                  isOpen={isEmoteTrayOpen}
+                  cooldownProgress={playerEmoteCooldown}
+                  showKeyHint={!showTouchControls}
+                  label="Emotes"
+                  className="w-full min-h-[48px]"
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setIsEmoteTrayOpen((prev) => !prev);
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    returnToSetup();
+                  }}
+                  className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-[#FBE98A] text-[#1E293B] border-2 border-[#2B2B2B] shadow-[2px_2px_0px_#2B2B2B] hover:bg-[#FDE047] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Settings size={16} className="shrink-0" />
+                  <span className="whitespace-nowrap">BACK TO MENU</span>
+                </button>
               </div>
             </div>
           </div>
         </MenuOverlay>
+      )}
+
+      {/* ==================== TORN-NOTEBOOK SHARE SCORE CARD MODAL ==================== */}
+      {isShareCardOpen && scoreCardData && (
+        <ShareCardModal
+          data={scoreCardData}
+          paperStyleClass={paperStyleClass}
+          onClose={() => setIsShareCardOpen(false)}
+          onShareAction={handleShareAction}
+        />
       )}
 
       {/* ==================== NOTEBOOK HUB MODAL (Homework, Badges, Emote Deck, Shop) ==================== */}

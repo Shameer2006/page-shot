@@ -1,0 +1,5 @@
+# Replace https://example.com with your live domain when self-hosting Page Shot.
+User-agent: *
+Allow: /
+
+Sitemap: https://example.com/sitemap.xml

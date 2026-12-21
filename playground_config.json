@@ -1,0 +1,80 @@
+{
+  "schema": [
+    {
+      "name": "killsToWin",
+      "type": "number",
+      "label": "Kills to Win",
+      "default": 3,
+      "min": 2,
+      "max": 5,
+      "step": 1
+    },
+    {
+      "name": "defaultShareRoll",
+      "type": "boolean",
+      "label": "Share Roll (Default OFF)",
+      "default": false
+    },
+    {
+      "name": "defaultRestAfterShot",
+      "type": "boolean",
+      "label": "Rest After Shot",
+      "default": false
+    },
+    {
+      "name": "scorePerKnockout",
+      "type": "number",
+      "label": "Points Per Knockout",
+      "default": 150,
+      "min": 50,
+      "max": 300,
+      "step": 25
+    },
+    {
+      "name": "scorePerPart",
+      "type": "number",
+      "label": "Points Per Part Sketched",
+      "default": 15,
+      "min": 5,
+      "max": 50,
+      "step": 5
+    },
+    {
+      "name": "cpuTurnDelayMs",
+      "type": "number",
+      "label": "CPU Turn Pace (ms)",
+      "default": 750,
+      "min": 400,
+      "max": 1400,
+      "step": 50
+    },
+    {
+      "name": "defaultMusicVolume",
+      "type": "number",
+      "label": "Default Music Volume",
+      "default": 0.45,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "name": "defaultSfxVolume",
+      "type": "number",
+      "label": "Default SFX Volume",
+      "default": 0.65,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    }
+  ],
+  "values": {
+    "killsToWin": 3,
+    "defaultShareRoll": false,
+    "defaultRestAfterShot": false,
+    "scorePerKnockout": 150,
+    "scorePerPart": 15,
+    "cpuTurnDelayMs": 750,
+    "defaultMusicVolume": 0.45,
+    "defaultSfxVolume": 0.65
+  }
+}

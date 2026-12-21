@@ -1,0 +1,83 @@
+# Page Shot (Notebook Showdown)
+
+> A free, single-player hand-sketched notebook paper duel game played in desktop and mobile web browsers. Flip random textbook pages to sketch four stick-figure defenders stroke by stroke, choose custom parts and weapons, trigger comic-panel duels, and erase CPU rivals first to 3 knockouts.
+
+## Quick Facts
+
+- **Title:** Page Shot (alternate name: Notebook Showdown)
+- **Genre:** Turn-based board / card / paper-and-ink duel game
+- **Player Mode:** Single-player vs 1–3 CPU rivals (`Easy`, `Normal`, `Hard`)
+- **Platforms:** Web browser, mobile web (portrait and landscape, responsive from 360px up)
+- **Cost & Economy:** 100% free, zero real money, zero ads, zero wagering; purely cosmetic Ink Drops and Gold Stars stored locally in `localStorage` (`pageShotProfile_v1`)
+
+## Core Rules
+
+1. **Setup:** Choose your name, pen ink color, 4 unique digits (`0–9`), number of CPU rivals (`1–3`), and CPU difficulty (`Easy`, `Normal`, `Hard`).
+2. **Flip the Book:** On your turn, flip the interactive 3D hardcover textbook to roll a random page number (`10–999`). Its last digit (`page % 10`) is circled in ink on the open pages and mirrored on the yellow sticky note.
+3. **6-Stage Modular Sketching:** If the rolled last digit matches a box, that fighter advances one stage in order:
+   1. **Head** (Classic, Spiky, Cap, Crown — plus 4 unlockable bonus heads: Cat, Robot, Ninja, Ghost)
+   2. **Body** (Stick, Hoodie, Armor, Cape)
+   3. **Legs** (Classic, Boots, Action, Spring)
+   4. **Hands / Arms** (Classic, Flexed, Gloved, Tactical)
+   5. **Weapon** (Pistol, Katana, AK-47, Gatling Gun)
+   6. **Bullet** (auto-drawn armed state, pulsing orange outline)
+4. **Comic-Panel Duel & Knockout:** Any armed box (`stage 6`) can target a rival box to launch a weapon-vs-weapon comic-panel duel cutscene (with Tap-to-Skip and `Full` / `Fast` cutscene toggle) followed by a rubber eraser wipe. The victim resets to stage `0` and the shooter earns `+1` knockout.
+5. **Escalating Reload:** After firing, the shooter drops to stage `5` (keeping its weapon) and increments `shotsFired`. Loading its next bullet requires `shotsFired + 1` matching hits tracked with reload pips.
+6. **Victory Condition:** First player to reach `killsToWin` (default `3`, configurable `2–5`) wins and earns a victory stamp.
+
+## Controls
+
+- `Space` / `Enter` or tap **Flip Book / Hardcover Textbook:** Roll a random page (`10–999`)
+- `1–4` or tap a box: Select an armed box or target a rival box to fire; during Style Picker, picks style variation (`1–4`, `5–8` for owned bonus heads, `R` for Random)
+- `S` or tap **Shoot:** Enter target-selection mode or cycle between armed boxes
+- `E` or tap **Emotes:** Open the quick-emote sticker tray (available mid-game and post-match)
+- `M` / `Escape` or tap **Menu:** Open Game Menu, House Rules, audio toggles, or return to Setup
+
+## Weapons
+
+- **Pistol** — Quick-Draw Showdown (`POW!`, tumble + dizzy stars, left-to-right eraser sweep)
+- **Katana** — Blade Clash & Dash (`SHING!` / `SLICE!`, spark clash + diagonal paper-cut split)
+- **AK-47** — Push & Burst Duel (`RAT-TAT-TAT!`, shield shatter + lively eraser scrub)
+- **Gatling Gun** — Spin-Up Overpower (`BRRRR—!`, rapid 8-round wave + puff-cloud `KO!` stamp)
+
+## House Rules (Saved in `localStorage`)
+
+- **Share Roll:** Default `OFF` (only the active turn player draws matching digits; toggle `ON` so all owners of a rolled digit draw)
+- **Rest After Shot:** Default `OFF` (when `ON`, a shooter skips their next turn)
+- **Reload Scope:** Default `Per Box` (optional `Per Player`)
+- **Kills to Win:** Default `3` (adjustable `2–5`)
+- **Cutscenes:** Default `Full` (~2.1–2.4s comic duels; toggle `Fast` for ~1.0s duels)
+
+## Notebook Hub Progression & Cosmetics (100% Free, Cosmetic-Only)
+
+Accessible via a realistic spiral-bound, page-turning Notebook Hub (`Pg. 1–4`):
+
+- **Pg. 1 — Homework:** Forgiving Daily Streak (1 weekly free pass; missing more steps back 1 day instead of resetting to 0), 3 Daily Homework tasks (+1 Gold Star bonus for completing all 3), and 5 Weekly Projects.
+- **Pg. 2 — Badges:** School-Grade Ranks (`Cadet` → `Student` → `Prefect` → `Monitor` → `Topper` → `Headmaster`), 3 CPU difficulty stamp slots (`Easy`, `Normal`, `Hard`), and 6 permanent Sticker Achievements (`First Blood`, `Page Turner`, `Ghost Writer`, `Eraser Master`, `Full Squad`, `Number Whisperer 0–9`).
+- **Pg. 3 — Emote Deck:** 16 animated die-cut sticker emotes (6 starters, 6 Ink Drop unlocks, 4 Gold Star / Achievement / Rank unlocks). Strictly 6 equipped in the active match tray.
+- **Pg. 4 — Stationery Shop:** 3 special inks (`Silver Ink`, `Metallic Gold`, `Rainbow Ink`), 5 pen styles (`Ballpoint`, `Fountain Pen`, `Crayon`, `Marker`, `Pencil`), 4 bonus heads (`Cat`, `Robot`, `Ninja`, `Ghost`), 4 desk themes (`Honey Oak`, `Library Table`, `Art-Class Desk`, `Night Study Lamp`), 4 notebook paper styles (`Ruled`, `Graph Paper`, `Dotted`, `Sketchpad`), 3 win stamps (`Gold Star`, `Honor Medal`, `"Topper!" Stamp`), and 3 sketch sound packs (`Pencil Scratch`, `Chalkboard`, `Marker Squeak`).
+
+No in-match mini goals (Side Doodles) are included.
+
+## Frequently Asked Questions
+
+### What is Page Shot?
+Page Shot (also known as Notebook Showdown) is a free, single-player hand-sketched notebook paper duel game where you flip random textbook pages to draw four stick-figure defenders stroke by stroke, load ink bullets, and erase CPU rival doodles first to 3 knockouts.
+
+### How do you play Page Shot?
+Pick 4 unique digits (0-9), then flip the interactive hardcover textbook on your turn to roll a random page (10-999). When the page's last digit matches one of your boxes, sketch the next part in order—Head, Body, Legs, Hands, Weapon, and Bullet—choosing from 4 hand-sketched styles for stages 1-5. Once a box reaches stage 6 (Bullet), aim and fire at a rival box to trigger a comic-panel duel cutscene and score +1 knockout.
+
+### Is Page Shot free and does it work on mobile?
+Yes. Page Shot is completely free to play with no real money, ads, or wagering, and it runs directly in desktop and mobile web browsers in both portrait and landscape orientations. All controls use 44px minimum tap targets alongside desktop keyboard shortcuts.
+
+### What weapons are in Page Shot?
+Stage 5 lets you choose from 4 hand-sketched weapons for every fighter: Pistol (Quick-Draw Showdown), Katana (Blade Clash & Dash), AK-47 (Push & Burst Duel), and Gatling Gun (Spin-Up Overpower). Each weapon triggers its own animated comic-panel duel cutscene and eraser wipe.
+
+### How does reloading work after shooting?
+After a stage-6 fighter fires, it drops back to stage 5 while keeping its chosen weapon and increments its shot counter. Reloading the next ink bullet requires matching hits equal to shots fired plus one, tracked visually with reload pips on the box.
+
+### Can you customize your stick-figure fighters and notebook?
+Yes. Every fighter mixes 4 starter styles per part (Head, Body, Legs, Hands, and Weapon), plus 4 unlockable bonus Heads (Cat, Robot, Ninja, and Ghost). In the spiral-bound Notebook Hub, you can also equip 16 collectible sticker emotes in a 6-slot match deck, 3 special metallic/rainbow inks, 5 pen styles, 4 desk themes, 4 notebook paper styles, 3 win stamps, and 3 sketch sound packs.
+
+### Do Ink Drops, Gold Stars, or Shop items change duel odds?
+No. Ink Drops, Gold Stars, Daily Homework, Weekly Projects, Achievements, Ranks (Cadet to Headmaster), and Stationery Shop items are 100% free and purely cosmetic. They never affect page-flip randomness, damage, or duel odds.

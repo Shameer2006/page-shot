@@ -111,6 +111,7 @@ export const OnlineMatchOverlay: React.FC<OnlineMatchOverlayProps> = ({
   );
   const [bookState, setBookState] = useState<BookVisualState>('closed');
   const [flipNonce, setFlipNonce] = useState(0);
+  const [closeNonce, setCloseNonce] = useState(0);
   const [remainingSec, setRemainingSec] = useState<number | null>(null);
   const [disconnectCountdown, setDisconnectCountdown] = useState<number>(
     Math.ceil(RECONNECT_WAIT_MS / 1000),
@@ -124,7 +125,7 @@ export const OnlineMatchOverlay: React.FC<OnlineMatchOverlayProps> = ({
   const cooldownTimerRef = useRef<number | null>(null);
   const noopRegisterBoxEl = useCallback(() => {}, []);
 
-  // Animate book flip whenever a new roll action arrives
+  // Animate book flip: opening -> open (show page) -> closing -> closed
   useEffect(() => {
     const action = snapshot.lastAction;
     if (!action || action.kind !== 'flip') return;
@@ -134,10 +135,21 @@ export const OnlineMatchOverlay: React.FC<OnlineMatchOverlayProps> = ({
     setFlipNonce((n) => n + 1);
     setBookState('opening');
     gameAudio.playPageFlip('next');
-    const t1 = window.setTimeout(() => {
+    const tOpen = window.setTimeout(() => {
       setBookState('open');
     }, 520);
-    return () => window.clearTimeout(t1);
+    const tClose = window.setTimeout(() => {
+      setCloseNonce((n) => n + 1);
+      setBookState('closing');
+    }, 2100);
+    const tClosed = window.setTimeout(() => {
+      setBookState('closed');
+    }, 2620);
+    return () => {
+      window.clearTimeout(tOpen);
+      window.clearTimeout(tClose);
+      window.clearTimeout(tClosed);
+    };
   }, [snapshot.lastAction, snapshot.nonce]);
 
   // Reset shooter box selection when turn changes or match ends
@@ -632,7 +644,7 @@ export const OnlineMatchOverlay: React.FC<OnlineMatchOverlayProps> = ({
                       : null
                   }
                   flipNonce={flipNonce}
-                  closeNonce={0}
+                  closeNonce={closeNonce}
                   onFlip={handleFlipAction}
                 />
               </div>

@@ -29,6 +29,7 @@ import {
   RollLogEntry,
 } from '../types';
 import {recordMatchEnd} from '../profile';
+import {recordFinishedDuel} from '../wall/api';
 import {OnlineLobbyModal, OnlineLobbyView} from './OnlineLobbyModal';
 import {
   OnlineMatchOverlay,
@@ -624,6 +625,24 @@ export const OnlineDuelHost: React.FC<OnlineDuelHostProps> = ({
       playerDigits: me.boxes.map((b) => b.digit),
     });
     onProfileUpdate(result.profile);
+
+    // Also record finished online duel for Last Bench Wall pinning
+    const opp = snapshot.competitors[myIdx === 0 ? 1 : 0];
+    const gunIdx = me.boxes.find((b) => b.partStyles.gun !== null)?.partStyles.gun ?? 0;
+    const weaponName = PART_STYLE_CATALOG.gun.variants[gunIdx]?.name ?? 'Pistol';
+    void recordFinishedDuel({
+      kills_for: me.kills,
+      kills_against: opp?.kills ?? 0,
+      pages_flipped: snapshot.pagesFlipped,
+      bullets_fired: me.shotsFiredTotal,
+      best_streak: result.profile.totals.currentWinStreak,
+      weapon: weaponName,
+      mode: 'online',
+      rival_name: opp?.name ?? 'Friend',
+      nickname: me.name,
+      ink: me.inkHex,
+      rank: 'Cadet',
+    });
   }, [snapshot, role, onProfileUpdate]);
 
   // Host enforces optional 30-second turn timer

@@ -572,18 +572,18 @@ export type OnlineMessage =
   }
   | { v: 1; type: 'start'; state: OnlineMatchSnapshot; startingTurnIdx: number }
   | {
-      v: 1;
-      type: 'intent';
-      intentType: 'flip' | 'shoot' | 'style';
-      sourceBox?: number;
-      targetBox?: number;
-      variant?: number;
-    }
-  | {v: 1; type: 'state'; state: OnlineMatchSnapshot}
-  | {v: 1; type: 'rematch'; accept: boolean}
-  | {v: 1; type: 'ping'; ts: number}
-  | {v: 1; type: 'pong'; ts: number}
-  | {v: 1; type: 'emote'; emoteId: EmoteId}
-  | {v: 1; type: 'paused'; paused: boolean}
-  | {v: 1; type: 'leave'}
-  | {v: 1; type: 'error'; reason: 'full' | 'invalid'};
+    v: 1;
+    type: 'intent';
+    intentType: 'flip' | 'shoot' | 'style';
+    sourceBox?: number;
+    targetBox?: number;
+    variant?: number;
+  }
+  | { v: 1; type: 'state'; state: OnlineMatchSnapshot }
+  | { v: 1; type: 'rematch'; accept: boolean }
+  | { v: 1; type: 'ping'; ts: number }
+  | { v: 1; type: 'pong'; ts: number }
+  | { v: 1; type: 'emote'; emoteId: EmoteId }
+  | { v: 1; type: 'paused'; paused: boolean }
+  | { v: 1; type: 'leave' }
+  | { v: 1; type: 'error'; reason: 'full' | 'invalid' };

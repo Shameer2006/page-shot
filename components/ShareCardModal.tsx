@@ -12,6 +12,7 @@ interface ShareCardModalProps {
   paperStyleClass: string;
   onClose: () => void;
   onShareAction: () => {rewarded: boolean; inkEarned: number};
+  onPinToWall?: () => void;
 }
 
 export const ShareCardModal: React.FC<ShareCardModalProps> = ({
@@ -19,6 +20,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   paperStyleClass,
   onClose,
   onShareAction,
+  onPinToWall,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [format, setFormat] = useState<ScoreCardFormat>('square');
@@ -360,6 +362,23 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   })}
                 </div>
               </div>
+
+              {/* Primary Pin to Last Bench Wall button */}
+              {onPinToWall && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    onPinToWall();
+                  }}
+                  className="w-full min-h-[48px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white border-2 border-[#231F20] shadow-[3px_3px_0px_#231F20] active:translate-y-0.5 text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 17v5" />
+                    <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z" />
+                  </svg>
+                  <span>Pin to Last Bench Wall (with Selfie &amp; Filters)</span>
+                </button>
+              )}
 
               {/* 4 Tactile Action Buttons (>= 44px) */}
               <div className="grid grid-cols-2 gap-2">

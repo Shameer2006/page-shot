@@ -60,6 +60,11 @@ import {OnlineDuelHost} from './components/OnlineDuelHost';
 import {OnlineLobbyView} from './components/OnlineLobbyModal';
 import {StylePickerModal} from './components/StylePickerModal';
 import {parseRoomHashFromUrl} from './net';
+import {AdminWallPage} from './wall/admin/AdminWallPage';
+import {recordFinishedDuel, VerifiedMatchRecord} from './wall/api';
+import {LastBenchWall} from './wall/ui/LastBenchWall';
+import {PinCardModal} from './wall/ui/PinCardModal';
+import {PrivacyStub} from './wall/ui/PrivacyStub';
 import {
   ASSETS_MANIFEST,
   BACKGROUND_MUSIC_URL,
@@ -1684,6 +1689,19 @@ export default function App() {
     () => (parseRoomHashFromUrl() ? 'join' : null),
   );
   const [onlineNotice, setOnlineNotice] = useState<string | null>(null);
+  const [isWallOpen, setIsWallOpen] = useState<boolean>(false);
+  const [quickPinMatch, setQuickPinMatch] = useState<VerifiedMatchRecord | null>(null);
+  const [isQuickPinOpen, setIsQuickPinOpen] = useState<boolean>(false);
+  const [isAdminWallOpen, setIsAdminWallOpen] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      window.location.pathname.startsWith('/admin/wall'),
+  );
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      window.location.pathname.startsWith('/privacy'),
+  );
   // Book-opening intro plays ONCE on initial app launch (skipped for ?autoplay / saved Continue)
   const [introDone, setIntroDone] = useState<boolean>(
     () =>
@@ -2992,6 +3010,25 @@ export default function App() {
           profileRef.current = nextProfile;
           setProfile(nextProfile);
           setLastRewardReport(report);
+
+          // Record finished vs CPU / local duel for Last Bench Wall pinning
+          const equippedGun =
+            humanComp?.boxes.find((b) => b.partStyles.gun !== null)?.partStyles.gun ?? 0;
+          const weaponName =
+            PART_STYLE_CATALOG.gun.variants[equippedGun]?.name ?? 'Pistol';
+          recordFinishedDuel({
+            kills_for: humanComp?.kills ?? 0,
+            kills_against: matchHumanBoxesLostRef.current,
+            pages_flipped: matchPagesFlippedRef.current,
+            bullets_fired: humanComp?.shotsFiredTotal ?? 0,
+            best_streak: nextProfile.totals.currentWinStreak,
+            weapon: weaponName,
+            mode: setupRef.current.mode,
+            rival_name: resolved[1]?.name ?? 'CPU',
+            nickname: humanComp?.name ?? setupRef.current.playerName,
+            ink: humanComp?.inkHex ?? '#2563EB',
+            rank: getRankForScore(nextProfile.duelScore).label,
+          }).then((saved) => setQuickPinMatch(saved));
         }
 
         if (humanWon) {
@@ -5420,6 +5457,49 @@ export default function App() {
                   ))}
                 </div>
 
+                {/* Top-left Home pill + DEV-only Test Card shortcut */}
+                <div className="relative z-10 w-full flex items-center justify-between gap-2 -mb-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      window.history.pushState({}, '', '/');
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }}
+                    aria-label="Go to Home Page"
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-lg bg-[#FDF8EC] hover:bg-[#FBE98A] text-[#1E293B] border-2 border-[#2B2B2B] shadow-[2px_2px_0px_#2B2B2B] active:translate-y-0.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+                    <Home size={14} className="shrink-0" />
+                    <span className="sm:hidden">Home</span>
+                    <span className="hidden sm:inline">Home Page</span>
+                  </button>
+
+                  {import.meta.env.DEV && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        gameAudio.playCrispClick();
+                        const saved = await recordFinishedDuel({
+                          kills_for: 3,
+                          kills_against: 1,
+                          pages_flipped: 14,
+                          bullets_fired: 3,
+                          best_streak: 4,
+                          weapon: 'Katana',
+                          mode: 'cpu',
+                          rival_name: 'Maya',
+                          nickname: setup.playerName || 'You',
+                          ink: activePickerInkHex,
+                          rank: getRankForScore(profile.duelScore).label,
+                        });
+                        setQuickPinMatch(saved);
+                        setIsQuickPinOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg bg-[#DBEAFE] hover:bg-[#BFDBFE] text-[#1D4ED8] border-2 border-dashed border-[#1D4ED8] text-xs font-bold cursor-pointer">
+                      <span>[DEV] Test Card</span>
+                    </button>
+                  )}
+                </div>
+
                 {/* Seeded Challenge Banner (shown only when launched with a valid ?ch=... link) */}
                 {incomingChallenge && (
                   <div className="relative z-10 w-full max-w-[540px] mx-auto rounded-xl bg-[#FEF9C3] border-[2.5px] border-[#16A34A] shadow-[3px_3px_0px_#16A34A] p-2.5 sm:p-3 flex flex-col gap-2 text-center">
@@ -5623,6 +5703,15 @@ export default function App() {
                       Join room
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setIsWallOpen(true);
+                    }}
+                    className="w-full min-h-[44px] rounded-xl bg-[#C8965A] hover:bg-[#B8844A] text-[#FDF8EC] border-2 border-[#231F20] shadow-[2px_2px_0px_#231F20] font-bold text-sm cursor-pointer">
+                    Last Bench Wall
+                  </button>
                   {onlineNotice && (
                     <div className="text-center text-xs font-bold text-[#991B1B] bg-[#FEE2E2] border border-[#DC2626] rounded-lg px-2 py-1">
                       {onlineNotice}
@@ -6812,6 +6901,31 @@ export default function App() {
           paperStyleClass={paperStyleClass}
           onClose={() => setIsShareCardOpen(false)}
           onShareAction={handleShareAction}
+          onPinToWall={() => {
+            setIsShareCardOpen(false);
+            setIsQuickPinOpen(true);
+          }}
+        />
+      )}
+
+      {/* Direct post-match Pin to Last Bench Wall wizard (jumps straight to Camera & Filters!) */}
+      {isQuickPinOpen && (
+        <PinCardModal
+          profile={null}
+          fallbackNickname={setup.playerName}
+          fallbackInkHex={activePickerInkHex}
+          fallbackRank={getRankForScore(profile.duelScore).label}
+          initialStep={quickPinMatch ? 2 : 1}
+          preselectedMatch={quickPinMatch}
+          onClose={() => setIsQuickPinOpen(false)}
+          onPosted={() => {
+            setIsQuickPinOpen(false);
+            setIsWallOpen(true);
+          }}
+          onOpenPrivacy={() => {
+            setIsQuickPinOpen(false);
+            setIsPrivacyOpen(true);
+          }}
         />
       )}
 
@@ -6830,6 +6944,42 @@ export default function App() {
           onEquipEmote={handleEquipEmote}
           onBuyCosmetic={handleBuyCosmetic}
           onEquipCosmetic={handleEquipCosmetic}
+        />
+      )}
+
+      {/* ==================== LAST BENCH WALL, PRIVACY & ADMIN MODERATION ==================== */}
+      {isWallOpen && (
+        <LastBenchWall
+          fallbackNickname={setup.playerName}
+          fallbackInkHex={activePickerInkHex}
+          fallbackRank={getRankForScore(profile.duelScore).label}
+          onClose={() => setIsWallOpen(false)}
+          onChallengeNickname={() => {
+            setIsWallOpen(false);
+            setOnlineModeView('create');
+          }}
+        />
+      )}
+
+      {isAdminWallOpen && (
+        <AdminWallPage
+          onClose={() => {
+            setIsAdminWallOpen(false);
+            if (window.location.pathname.startsWith('/admin/wall')) {
+              window.history.replaceState({}, '', '/');
+            }
+          }}
+        />
+      )}
+
+      {isPrivacyOpen && (
+        <PrivacyStub
+          onClose={() => {
+            setIsPrivacyOpen(false);
+            if (window.location.pathname.startsWith('/privacy')) {
+              window.history.replaceState({}, '', '/');
+            }
+          }}
         />
       )}
 

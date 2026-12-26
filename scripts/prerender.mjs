@@ -53,7 +53,7 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function buildFallbackRoot(meta) {
+function buildNoscriptFallback(meta) {
   const linksHtml = (meta.links || [])
     .map(
       (l) =>
@@ -61,7 +61,7 @@ function buildFallbackRoot(meta) {
     )
     .join('\n');
 
-  return `<div id="root"><main style="max-width:720px;margin:24px auto;padding:20px;background:#FDF8EC;color:#2B2B2B;border:2px solid #2B2B2B;border-radius:12px;font-family:sans-serif;line-height:1.5;"><h1>${escapeHtml(meta.h1)}</h1><p>${escapeHtml(meta.lead)}</p>${linksHtml ? `<ul>${linksHtml}</ul>` : ''}</main></div>`;
+  return `<noscript><main style="max-width:720px;margin:24px auto;padding:20px;background:#FDF8EC;color:#2B2B2B;border:2px solid #2B2B2B;border-radius:12px;font-family:sans-serif;line-height:1.5;"><h1>${escapeHtml(meta.h1)}</h1><p>${escapeHtml(meta.lead)}</p>${linksHtml ? `<ul>${linksHtml}</ul>` : ''}</main></noscript>`;
 }
 
 function renderRouteHtml(routeKey, meta) {
@@ -145,8 +145,13 @@ function renderRouteHtml(routeKey, meta) {
     );
   }
 
-  // Inject crawlable fallback HTML inside #root (replaced by React mount on client).
-  html = html.replace('<div id="root"></div>', buildFallbackRoot(meta));
+  // Replace the generic <noscript> block with route-specific crawlable HTML
+  // while keeping <div id="root"></div> clean for React mount.
+  if (/<noscript>[\s\S]*?<\/noscript>/.test(html)) {
+    html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, buildNoscriptFallback(meta));
+  } else {
+    html = html.replace('</body>', `${buildNoscriptFallback(meta)}\n  </body>`);
+  }
 
   return html;
 }

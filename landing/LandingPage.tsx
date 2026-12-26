@@ -9,7 +9,6 @@ import {
   VIDEO_TRANSCRIPT,
 } from './config';
 import {DuelPosterSvg, ModeIconSvg} from './DoodleArt';
-import {HERO_BANNER_SVG} from './heroBannerSvg';
 import {LastBenchWallBoard} from './LastBenchWallBoard';
 
 const LANDING_STYLES = `
@@ -70,38 +69,28 @@ const LANDING_STYLES = `
   transform: translateY(2px);
 }
 
-.lbd-hero-wrap {
-  width: 100%;
-  background: #f3ab58;
-  line-height: 0;
-  overflow: hidden;
-  border-bottom: 3px solid #2B2B2B;
+.lbd-hero-bg {
+  background: linear-gradient(180deg, #F4B865 0%, #F0AD58 100%);
 }
 
-.lbd-hero-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-width: 100%;
+.lbd-nav-link {
+  transition: color 140ms ease;
+}
+.lbd-nav-link:hover {
+  color: #1D4ED8;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
-.lbd-hero-svg text {
-  font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
-  stroke-linejoin: round;
+.lbd-pill-btn {
+  transition: transform 120ms ease, filter 120ms ease, box-shadow 120ms ease;
 }
-
-.lbd-hero-svg a {
-  cursor: pointer;
-  transition: filter 140ms ease;
+.lbd-pill-btn:hover {
+  filter: brightness(1.05);
 }
-
-.lbd-hero-svg a:hover {
-  filter: brightness(1.08);
-}
-
-.lbd-hero-svg a:focus-visible {
-  outline: 3px solid #1D4ED8;
-  outline-offset: 2px;
+.lbd-pill-btn:active {
+  transform: translateY(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -109,7 +98,8 @@ const LANDING_STYLES = `
   .lbd-tilt,
   .lbd-highlight-chip,
   .lbd-highlight-digit,
-  .lbd-hero-svg a {
+  .lbd-nav-link,
+  .lbd-pill-btn {
     transition: none !important;
     animation: none !important;
   }
@@ -162,42 +152,204 @@ export const LandingPage: React.FC<{onNavigate: (path: string) => void}> = ({
     onNavigate(href);
   };
 
-  const handleHeroClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const target = e.target as Element | null;
-    const anchor = target?.closest?.('a');
-    if (!anchor) return;
-    const dest =
-      anchor.getAttribute('data-lbd-nav') || anchor.getAttribute('href') || '';
-    if (dest === '/play' || dest === '#play') {
-      e.preventDefault();
-      onNavigate('/play');
-    } else if (dest === '#how-it-works' || dest === '#how') {
-      e.preventDefault();
-      document
-        .getElementById('how-it-works')
-        ?.scrollIntoView({behavior: 'smooth'});
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({behavior: 'smooth'});
+  };
+
+  const handleHeroPlayClick = () => {
+    if (VIDEO_SRC) {
+      setVideoActivated(true);
     }
+    scrollToSection('video-preview');
   };
 
   return (
     <div className="lbd-root min-h-[100dvh] w-full flex flex-col">
       <style>{LANDING_STYLES}</style>
 
-      {/* 1 & 2. TOP BAR + WOOD-DESK HERO (user-supplied full-width SVG) */}
-      <header className="lbd-hero-wrap">
-        <h1 className="sr-only">
-          Flip a page. Draw a fighter. Erase your rival.
-        </h1>
-        <div
-          onClick={handleHeroClick}
-          dangerouslySetInnerHTML={{__html: HERO_BANNER_SVG}}
-        />
+      {/* 1. TOP BAR */}
+      <header className="sticky top-0 z-30 w-full bg-[#FDF8EC] border-b-2 border-[#2B2B2B]">
+        <div className="max-w-[1160px] mx-auto px-5 sm:px-8 h-[64px] flex items-center justify-between gap-4">
+          <a
+            href="/"
+            onClick={(e) => navClick(e, '/')}
+            className="text-[26px] sm:text-[30px] font-bold text-[#1D4ED8] tracking-tight leading-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded">
+            {GAME_TITLE}
+          </a>
+
+          <div className="flex items-center gap-5 sm:gap-7">
+            <nav
+              aria-label="Primary navigation"
+              className="hidden md:flex items-center gap-6 text-[18px] text-[#2B2B2B]">
+              <a
+                href="#how-it-works"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('how-it-works');
+                }}
+                className="lbd-nav-link whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded">
+                How to play
+              </a>
+              <a
+                href="#modes"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('modes');
+                }}
+                className="lbd-nav-link whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded">
+                Modes
+              </a>
+              <a
+                href="#wall"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('wall');
+                }}
+                className="lbd-nav-link whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded">
+                Wall
+              </a>
+              <a
+                href="#faq"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('faq');
+                }}
+                className="lbd-nav-link whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded">
+                FAQ
+              </a>
+            </nav>
+
+            <a
+              href="/play"
+              onClick={(e) => navClick(e, '/play')}
+              className="lbd-pill-btn min-h-[42px] px-6 rounded-[14px] bg-[#1D4ED8] text-white border-2 border-[#152047] shadow-[0_3px_0_#102F7C] font-bold text-[19px] leading-none inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1D4ED8]">
+              Play
+            </a>
+          </div>
+        </div>
       </header>
 
       <main className="flex-1 w-full">
+        {/* 2. HERO SECTION */}
+        <section className="lbd-hero-bg w-full">
+          <div className="max-w-[1160px] mx-auto px-5 sm:px-8 py-10 sm:py-14 lg:py-16 grid grid-cols-1 md:grid-cols-[1.02fr_1fr] items-center gap-8 md:gap-10 lg:gap-12">
+            {/* Left column */}
+            <div className="flex flex-col items-start">
+              <p className="text-[15px] sm:text-[16px] text-[#5B3A14] mb-2.5">
+                The school game, on your phone
+              </p>
+
+              <h1 className="text-[42px] sm:text-[50px] lg:text-[58px] font-bold leading-[1.03] text-[#1D4ED8] mb-4 max-w-[460px]">
+                Flip a page. Draw a fighter. Erase your rival.
+              </h1>
+
+              <p className="text-[18px] sm:text-[20px] leading-[1.3] text-[#2B2B2B] mb-6 max-w-[440px]">
+                Flip a book, use the last digit of the page number, and build a
+                stick-figure duelist from head to bullet.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3.5 mb-5">
+                <a
+                  href="/play"
+                  onClick={(e) => navClick(e, '/play')}
+                  className="lbd-pill-btn min-h-[54px] px-8 rounded-[16px] bg-[#1D4ED8] text-white border-2 border-[#152047] shadow-[0_4px_0_#102F7C] font-bold text-[22px] leading-none inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1D4ED8]">
+                  Play now
+                </a>
+                <a
+                  href="#how-it-works"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection('how-it-works');
+                  }}
+                  className="lbd-pill-btn min-h-[54px] px-7 rounded-[16px] bg-[#FBE98A] text-[#2B2B2B] border-2 border-[#2B2B2B] shadow-[0_4px_0_#C9A626] font-bold text-[22px] leading-none inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2B2B2B]">
+                  How it works
+                </a>
+              </div>
+
+              <p className="text-[15px] sm:text-[16px] text-[#5B3A14]">
+                Free · No download · No sign-up · 1 or 2 players
+              </p>
+            </div>
+
+            {/* Right column: duel video preview card */}
+            <div className="w-full max-w-[540px] md:max-w-none mx-auto">
+              <button
+                type="button"
+                onClick={handleHeroPlayClick}
+                aria-label="Watch a duel in 30 seconds"
+                className="group relative block w-full aspect-[16/9.6] rounded-[14px] border-2 border-[#2B2B2B] bg-[#CEA06B] p-4 sm:p-5 overflow-hidden cursor-pointer shadow-[0_2px_0_rgba(43,43,43,0.12)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1D4ED8]">
+                <div className="w-full h-full bg-[#FAF6ED] -rotate-[1.2deg] relative flex items-center justify-center shadow-[0_1px_4px_rgba(43,43,43,0.12)]">
+                  <svg
+                    viewBox="0 0 420 210"
+                    className="w-full h-full select-none"
+                    aria-hidden="true">
+                    {/* Blue stick figure (left) */}
+                    <g stroke="#1D4ED8" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+                      <circle cx="98" cy="60" r="14" />
+                      <line x1="98" y1="74" x2="98" y2="120" />
+                      <line x1="98" y1="90" x2="80" y2="108" />
+                      <line x1="98" y1="90" x2="115" y2="104" />
+                      <line x1="98" y1="120" x2="84" y2="152" />
+                      <line x1="98" y1="120" x2="112" y2="152" />
+                    </g>
+                    {/* Gun barrel */}
+                    <line x1="115" y1="103" x2="145" y2="99" stroke="#2B2B2B" strokeWidth="4.2" strokeLinecap="round" />
+                    {/* Fired bullet */}
+                    <circle cx="158" cy="97" r="3.6" fill="#D85A30" />
+
+                    {/* Red dashed stick figure (right) */}
+                    <g
+                      stroke="#DC2626"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeDasharray="6 5"
+                      fill="none">
+                      <circle cx="294" cy="60" r="14" />
+                      <line x1="294" y1="74" x2="294" y2="120" />
+                      <line x1="294" y1="90" x2="279" y2="114" />
+                      <line x1="294" y1="90" x2="309" y2="114" />
+                      <line x1="294" y1="120" x2="280" y2="152" />
+                      <line x1="294" y1="120" x2="308" y2="152" />
+                    </g>
+                  </svg>
+
+                  {/* Center blue play button */}
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="w-[68px] h-[68px] sm:w-[78px] sm:h-[78px] rounded-full bg-[#1D4ED8] border-2 border-[#152047] shadow-[0_3px_0_#102F7C] flex items-center justify-center transition-transform duration-150 group-hover:scale-105 group-active:translate-y-[2px]">
+                      <svg
+                        width="28"
+                        height="28"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeWidth="2.4"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="ml-1">
+                        <polygon points="6,4 20,12 6,20" />
+                      </svg>
+                    </span>
+                  </span>
+                </div>
+
+                {/* Duration badge */}
+                <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-[6px] bg-[#232323] text-white text-[13px] font-bold tracking-wide leading-tight">
+                  {VIDEO_DURATION_LABEL}
+                </span>
+              </button>
+
+              <p className="mt-2.5 text-center text-[15px] sm:text-[16px] text-[#5B3A14]">
+                Watch a duel in 30 seconds
+              </p>
+            </div>
+          </div>
+        </section>
 
         {/* 3. LAST BENCH WALL — INTERACTIVE WOODEN-FRAMED NOTICE BOARD */}
-        <LastBenchWallBoard onNavigate={onNavigate} />
+        <div id="wall">
+          <LastBenchWallBoard onNavigate={onNavigate} />
+        </div>
 
         {/* 4. HOW IT WORKS */}
         <section
@@ -298,7 +450,7 @@ export const LandingPage: React.FC<{onNavigate: (path: string) => void}> = ({
         </section>
 
         {/* 5. PLAY YOUR WAY */}
-        <section className="w-full px-4 py-10 sm:py-14 bg-[#FDF8EC] border-b-2 border-dashed border-[#2B2B2B]/25">
+        <section id="modes" className="w-full px-4 py-10 sm:py-14 bg-[#FDF8EC] border-b-2 border-dashed border-[#2B2B2B]/25">
           <div className="max-w-[960px] mx-auto">
             <h2 className="text-3xl sm:text-4xl font-bold text-center mb-6">
               Play your way
@@ -323,7 +475,7 @@ export const LandingPage: React.FC<{onNavigate: (path: string) => void}> = ({
         </section>
 
         {/* 6. VIDEO BLOCK */}
-        <section className="w-full px-4 py-10 sm:py-14 bg-[#FDF8EC] border-b-2 border-dashed border-[#2B2B2B]/25">
+        <section id="video-preview" className="w-full px-4 py-10 sm:py-14 bg-[#FDF8EC] border-b-2 border-dashed border-[#2B2B2B]/25">
           <div className="max-w-[780px] mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl font-bold mb-5">
               See a duel in 30 seconds
@@ -396,7 +548,7 @@ export const LandingPage: React.FC<{onNavigate: (path: string) => void}> = ({
         </section>
 
         {/* 7. FAQ ACCORDION */}
-        <section className="w-full px-4 py-10 sm:py-14 bg-[#FDF8EC]">
+        <section id="faq" className="w-full px-4 py-10 sm:py-14 bg-[#FDF8EC]">
           <div className="max-w-[720px] mx-auto">
             <h2 className="text-3xl sm:text-4xl font-bold text-center mb-6">
               Frequently Asked Questions
@@ -452,8 +604,13 @@ export const LandingPage: React.FC<{onNavigate: (path: string) => void}> = ({
           aria-label="Footer navigation"
           className="max-w-[960px] mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-base font-bold text-[#1D4ED8]">
           {[
+            {label: 'Page Number Game', href: '/book-page-game'},
             {label: 'How to play', href: '/how-to-play'},
-            {label: 'Rules', href: '/rules'},
+            {label: 'Rules & PDF', href: '/rules'},
+            {label: 'Book Cricket', href: '/book-cricket'},
+            {label: 'Daily Duel', href: '/daily'},
+            {label: 'About', href: '/about'},
+            {label: 'FAQ', href: '/faq'},
             {label: 'Blog', href: '/blog'},
             {label: 'Privacy', href: '/privacy'},
             {label: 'Contact', href: '/contact'},

@@ -4,7 +4,7 @@
  */
 
 export const GAME_TITLE = 'Last Bench Duel';
-export const SITE_URL = 'https://example.com'; // Replace with your live production domain
+export const SITE_URL = 'https://[YOUR-DOMAIN]'; // Replace [YOUR-DOMAIN] with your live custom domain
 
 /**
  * Set VIDEO_SRC to either:
@@ -29,7 +29,7 @@ export const PLAY_MODES = [
     title: 'Vs CPU',
     subtitle: 'Easy, Normal, Hard',
     description: 'Practice your flips and out-draw smart notebook rivals.',
-    href: '/play?mode=cpu',
+    href: '/play/vs-cpu',
     comingSoon: false,
   },
   {
@@ -37,7 +37,7 @@ export const PLAY_MODES = [
     title: 'Two on one phone',
     subtitle: 'Pass the phone',
     description: 'Sit side-by-side and battle a friend on the same screen.',
-    href: '/play?mode=local',
+    href: '/play/two-player',
     comingSoon: false,
   },
   {
@@ -45,7 +45,7 @@ export const PLAY_MODES = [
     title: 'Challenge a friend online',
     subtitle: 'Room code or link',
     description: 'Play directly browser-to-browser with no account needed.',
-    href: '/play?mode=online',
+    href: '/play/online',
     comingSoon: !IS_ONLINE_LIVE,
   },
 ] as const;

@@ -1,0 +1,18 @@
+{
+  "name": "Last Bench Duel",
+  "short_name": "Last Bench",
+  "description": "Flip a book page, use the last digit, draw your stick fighter and erase your rival.",
+  "start_url": "/play",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FDF8EC",
+  "theme_color": "#F2B766",
+  "icons": [
+    {
+      "src": "/og-image.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

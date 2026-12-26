@@ -1,5 +1,21 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app$"
+        }
+      ],
+      "destination": "https://[YOUR-DOMAIN]/:path*",
+      "statusCode": 301
+    }
+  ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/play/:mode(vs-cpu|two-player|online)", "destination": "/play/:mode/index.html" },
+    { "source": "/play", "destination": "/play/index.html" }
   ]
 }

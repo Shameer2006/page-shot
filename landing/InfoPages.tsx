@@ -69,6 +69,26 @@ export const InfoPage: React.FC<{
             {p}
           </p>
         ))}
+        <div className="pt-2 flex flex-wrap gap-3">
+          <a
+            href="/book-page-game"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/book-page-game');
+            }}
+            className="min-h-[44px] px-5 rounded-xl bg-[#FBE98A] border-2 border-[#2B2B2B] font-bold inline-flex items-center">
+            Read the Page Number Game Guide
+          </a>
+          <a
+            href="/play"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/play');
+            }}
+            className="min-h-[44px] px-5 rounded-xl bg-[#1D4ED8] text-white border-2 border-[#2B2B2B] font-bold inline-flex items-center">
+            Play Now
+          </a>
+        </div>
       </main>
     </div>
   );

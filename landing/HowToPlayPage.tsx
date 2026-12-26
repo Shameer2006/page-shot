@@ -93,12 +93,24 @@ export const HowToPlayPage: React.FC<{onNavigate: (path: string) => void}> = ({
           </p>
         </section>
 
-        <div className="pt-2 text-center">
+        <div className="pt-2 flex flex-wrap justify-center gap-3">
           <a
             href="/play"
             onClick={(e) => nav(e, '/play')}
             className="min-h-[52px] px-8 rounded-xl bg-[#1D4ED8] text-white border-[3px] border-[#2B2B2B] shadow-[4px_4px_0px_#2B2B2B] font-bold text-xl inline-flex items-center">
             Play Last Bench Duel
+          </a>
+          <a
+            href="/rules"
+            onClick={(e) => nav(e, '/rules')}
+            className="min-h-[52px] px-6 rounded-xl bg-[#FBE98A] text-[#2B2B2B] border-[3px] border-[#2B2B2B] shadow-[4px_4px_0px_#2B2B2B] font-bold text-xl inline-flex items-center">
+            Printable Paper Sheet
+          </a>
+          <a
+            href="/book-page-game"
+            onClick={(e) => nav(e, '/book-page-game')}
+            className="min-h-[52px] px-6 rounded-xl bg-white text-[#1D4ED8] border-[3px] border-[#2B2B2B] font-bold text-xl inline-flex items-center">
+            Full Guide
           </a>
         </div>
       </main>

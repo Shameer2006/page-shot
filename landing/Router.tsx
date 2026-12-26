@@ -2,9 +2,21 @@ import React, {useCallback, useEffect, useState} from 'react';
 import App from '../App';
 import {AdminWallPage} from '../wall/admin/AdminWallPage';
 import {PrivacyStub} from '../wall/ui/PrivacyStub';
+import {AboutPage} from './AboutPage';
+import {BlogIndexPage} from './blog/BlogIndexPage';
+import {BlogPostPage} from './blog/BlogPostPage';
+import {getBlogPostBySlug} from './blog/posts';
+import {BookCricketPage} from './BookCricketPage';
+import {BookPageGamePillar} from './BookPageGamePillar';
+import {DailyPage} from './DailyPage';
+import {FaqPage} from './FaqPage';
 import {HowToPlayPage} from './HowToPlayPage';
 import {InfoPage} from './InfoPages';
 import {LandingPage} from './LandingPage';
+import {ModeLandingPage} from './ModeLandingPage';
+import {NotFoundPage} from './NotFoundPage';
+import {RulesPage} from './RulesPage';
+import {normalizeRoutePath, usePageMeta} from './usePageMeta';
 
 function getInitialPath(): string {
   if (typeof window === 'undefined') return '/';
@@ -18,26 +30,44 @@ function getInitialPath(): string {
     window.history.replaceState({}, '', `/play${search}${hash}`);
     return '/play';
   }
-  return pathname;
+  return normalizeRoutePath(pathname);
 }
 
 export const Router: React.FC = () => {
   const [path, setPath] = useState<string>(getInitialPath);
 
   useEffect(() => {
-    const onPopState = () => setPath(window.location.pathname);
+    const onPopState = () => setPath(normalizeRoutePath(window.location.pathname));
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Keep head metadata & clean canonical tags (stripping ?ref, ?mode, ?daily) synced
+  usePageMeta(path);
+
   const navigate = useCallback((href: string) => {
     const url = new URL(href, window.location.origin);
     window.history.pushState({}, '', `${url.pathname}${url.search}${url.hash}`);
-    setPath(url.pathname);
+    setPath(normalizeRoutePath(url.pathname));
     window.scrollTo(0, 0);
   }, []);
 
-  if (path.startsWith('/play')) {
+  if (path === '/') {
+    return <LandingPage onNavigate={navigate} />;
+  }
+
+  // Dedicated SEO landing pages for each play mode (unique copy + direct launch CTA)
+  if (path === '/play/vs-cpu') {
+    return <ModeLandingPage mode="cpu" onNavigate={navigate} />;
+  }
+  if (path === '/play/two-player') {
+    return <ModeLandingPage mode="local" onNavigate={navigate} />;
+  }
+  if (path === '/play/online') {
+    return <ModeLandingPage mode="online" onNavigate={navigate} />;
+  }
+
+  if (path === '/play') {
     return (
       <div
         style={{
@@ -51,24 +81,47 @@ export const Router: React.FC = () => {
     );
   }
 
-  if (path.startsWith('/how-to-play')) {
+  if (path === '/book-page-game') {
+    return <BookPageGamePillar onNavigate={navigate} />;
+  }
+  if (path === '/how-to-play') {
     return <HowToPlayPage onNavigate={navigate} />;
   }
-  if (path.startsWith('/rules')) {
-    return <InfoPage kind="rules" onNavigate={navigate} />;
+  if (path === '/rules') {
+    return <RulesPage onNavigate={navigate} />;
   }
-  if (path.startsWith('/blog')) {
-    return <InfoPage kind="blog" onNavigate={navigate} />;
+  if (path === '/book-cricket') {
+    return <BookCricketPage onNavigate={navigate} />;
   }
-  if (path.startsWith('/contact')) {
+  if (path === '/daily') {
+    return <DailyPage onNavigate={navigate} />;
+  }
+  if (path === '/about') {
+    return <AboutPage onNavigate={navigate} />;
+  }
+  if (path === '/faq') {
+    return <FaqPage onNavigate={navigate} />;
+  }
+  if (path === '/blog') {
+    return <BlogIndexPage onNavigate={navigate} />;
+  }
+  if (path.startsWith('/blog/')) {
+    const slug = path.slice('/blog/'.length);
+    const post = getBlogPostBySlug(slug);
+    if (post) {
+      return <BlogPostPage post={post} onNavigate={navigate} />;
+    }
+    return <NotFoundPage onNavigate={navigate} />;
+  }
+  if (path === '/contact') {
     return <InfoPage kind="contact" onNavigate={navigate} />;
   }
-  if (path.startsWith('/privacy')) {
+  if (path === '/privacy') {
     return <PrivacyStub onClose={() => navigate('/')} />;
   }
-  if (path.startsWith('/admin/wall')) {
+  if (path === '/admin/wall') {
     return <AdminWallPage onClose={() => navigate('/')} />;
   }
 
-  return <LandingPage onNavigate={navigate} />;
+  return <NotFoundPage onNavigate={navigate} />;
 };

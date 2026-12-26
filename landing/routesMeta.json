@@ -1,0 +1,685 @@
+{
+  "/": {
+    "title": "Last Bench Duel – Free Page Number Stick Figure Game Online",
+    "description": "Flip a book page, use the last digit, draw your stick fighter and erase your rival. A free notebook duel game for 1 or 2 players. No download.",
+    "canonicalPath": "/",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "1.0",
+    "changefreq": "weekly",
+    "h1": "Flip a page. Draw a fighter. Erase your rival.",
+    "lead": "The classic school-desk page number game, reimagined as a free animated stick-figure duel for 1 or 2 players.",
+    "links": [
+      {
+        "href": "/play",
+        "label": "Play now"
+      },
+      {
+        "href": "/book-page-game",
+        "label": "The page number game guide"
+      },
+      {
+        "href": "/how-to-play",
+        "label": "How to play"
+      },
+      {
+        "href": "/rules",
+        "label": "Rules & printable PDF"
+      },
+      {
+        "href": "/daily",
+        "label": "Today's IST daily duel"
+      }
+    ]
+  },
+  "/play": {
+    "title": "Play Last Bench Duel – Free Online Notebook Battle",
+    "description": "Jump straight into Last Bench Duel. Play against Easy, Normal, or Hard CPU rivals, two players on one phone, or a friend online with a room code.",
+    "canonicalPath": "/play",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.9",
+    "changefreq": "weekly",
+    "h1": "Play Last Bench Duel",
+    "lead": "Pick 4 unique digits from 0 to 9, flip the virtual textbook, build your fighters from Head to Bullet, and erase your rival.",
+    "links": [
+      {
+        "href": "/play/vs-cpu",
+        "label": "Vs CPU mode"
+      },
+      {
+        "href": "/play/two-player",
+        "label": "Two-player local mode"
+      },
+      {
+        "href": "/play/online",
+        "label": "Online friend duel"
+      },
+      {
+        "href": "/how-to-play",
+        "label": "How to play"
+      }
+    ]
+  },
+  "/play/vs-cpu": {
+    "title": "Play vs CPU – Last Bench Duel Solo Notebook Game",
+    "description": "Practice your flips against Easy, Normal, or Hard CPU rivals in Last Bench Duel. Free single-player stick-figure duel with zero downloads.",
+    "canonicalPath": "/play/vs-cpu",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.8",
+    "changefreq": "monthly",
+    "h1": "Play vs CPU",
+    "lead": "Challenge 1 to 3 smart notebook rivals across Easy, Normal, and Hard difficulties at your own pace.",
+    "links": [
+      {
+        "href": "/play?mode=cpu",
+        "label": "Start vs CPU match"
+      },
+      {
+        "href": "/play/two-player",
+        "label": "Try 2-player local"
+      },
+      {
+        "href": "/rules",
+        "label": "Read the rules"
+      }
+    ]
+  },
+  "/play/two-player": {
+    "title": "2 Player Game on One Phone – Last Bench Duel Pass & Play",
+    "description": "Play Last Bench Duel with a friend side by side on a single phone or laptop. Classic pass-and-play classroom page number duel, free in your browser.",
+    "canonicalPath": "/play/two-player",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.8",
+    "changefreq": "monthly",
+    "h1": "Two Players on One Phone",
+    "lead": "Pass the phone between turns just like sliding a notebook across the last bench. Pick unique ink colors and digits, then duel first to 3 knockouts.",
+    "links": [
+      {
+        "href": "/play?mode=local",
+        "label": "Start 2-player match"
+      },
+      {
+        "href": "/play/online",
+        "label": "Play online instead"
+      },
+      {
+        "href": "/how-to-play",
+        "label": "How to play"
+      }
+    ]
+  },
+  "/play/online": {
+    "title": "Play Online with Friends – Last Bench Duel Room Code Mode",
+    "description": "Create a 5-character room code or share a link to duel a friend browser-to-browser with WebRTC. No account, no database, no downloads.",
+    "canonicalPath": "/play/online",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.8",
+    "changefreq": "monthly",
+    "h1": "Online Friend Duel",
+    "lead": "Direct peer-to-peer WebRTC matches using a 5-character room code. Share the link on WhatsApp and start flipping in seconds.",
+    "links": [
+      {
+        "href": "/play?mode=online",
+        "label": "Create or join a room"
+      },
+      {
+        "href": "/play/two-player",
+        "label": "Play on one phone"
+      },
+      {
+        "href": "/faq",
+        "label": "Online mode FAQ"
+      }
+    ]
+  },
+  "/book-page-game": {
+    "title": "The Page Number Game: Rules, How to Play & Online Version",
+    "description": "Complete guide to the classic school page number game: rules, worked example, variations, strategy tips, and a free online version to play right now.",
+    "canonicalPath": "/book-page-game",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.9",
+    "changefreq": "monthly",
+    "h1": "The Page Number Game: Rules, How to Play & Online Version",
+    "lead": "Everything about the nostalgic textbook-flipping duel played on the last bench—from picking your 4 digits to firing ink bullets.",
+    "links": [
+      {
+        "href": "/play",
+        "label": "Play online now"
+      },
+      {
+        "href": "/how-to-play",
+        "label": "Step-by-step tutorial"
+      },
+      {
+        "href": "/rules",
+        "label": "Rules & printable sheet"
+      },
+      {
+        "href": "/book-cricket",
+        "label": "Book cricket vs page number duel"
+      }
+    ]
+  },
+  "/how-to-play": {
+    "title": "How to Play Last Bench Duel – Page Number Game Tutorial",
+    "description": "Learn the page number stick-figure duel in 2 minutes: pick 4 digits, flip a page, draw Head to Bullet, and erase your rival. Includes worked example.",
+    "canonicalPath": "/how-to-play",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.8",
+    "changefreq": "monthly",
+    "h1": "How to Play the Page Number Game",
+    "lead": "Pick 4 unique digits from 0 to 9, flip a random page between 10 and 999, check the last digit, and build your stick-figure fighters in 6 stages.",
+    "links": [
+      {
+        "href": "/play",
+        "label": "Play now"
+      },
+      {
+        "href": "/rules",
+        "label": "Printable paper version"
+      },
+      {
+        "href": "/book-page-game",
+        "label": "Full guide"
+      }
+    ]
+  },
+  "/rules": {
+    "title": "Rules & Printable Paper Sheet – Last Bench Duel",
+    "description": "Official rules, house-rule toggles (Share Roll, Rest After Shot, Reload Scope), and a free printable PDF paper sheet for playing offline with a book.",
+    "canonicalPath": "/rules",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.8",
+    "changefreq": "monthly",
+    "h1": "Official Rules & Printable Paper Version",
+    "lead": "Full breakdown of standard rules, house-rule switches, and a clean print-ready notebook sheet you can play with any real textbook.",
+    "links": [
+      {
+        "href": "/play",
+        "label": "Play digital version"
+      },
+      {
+        "href": "/how-to-play",
+        "label": "Beginner tutorial"
+      },
+      {
+        "href": "/book-page-game",
+        "label": "Page number game pillar"
+      }
+    ]
+  },
+  "/book-cricket": {
+    "title": "Book Cricket vs Page Number Duel – Which School Game Is Better?",
+    "description": "Compare classic book cricket with the page number stick-figure duel: pacing, strategy, luck vs skill, and how to play both with a textbook or online.",
+    "canonicalPath": "/book-cricket",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "Book Cricket vs the Page Number Duel",
+    "lead": "Both games use the last digit of a random textbook page—here is how they compare and why stick-figure duels add a tactical twist.",
+    "links": [
+      {
+        "href": "/play",
+        "label": "Try Last Bench Duel"
+      },
+      {
+        "href": "/book-page-game",
+        "label": "Page number game guide"
+      },
+      {
+        "href": "/rules",
+        "label": "Rules & printable sheet"
+      }
+    ]
+  },
+  "/daily": {
+    "title": "Daily Duel (IST Seed) – Last Bench Duel",
+    "description": "Today's IST-seeded Last Bench Duel challenge. Everyone plays the exact same sequence of textbook page flips for the day.",
+    "canonicalPath": "/daily",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "daily",
+    "h1": "Daily Duel (IST Seed)",
+    "lead": "A fresh deterministic sequence of page flips every midnight IST (UTC+05:30). Share today's seed and compare how many flips it took to win.",
+    "links": [
+      {
+        "href": "/play",
+        "label": "Play regular duel"
+      },
+      {
+        "href": "/how-to-play",
+        "label": "How to play"
+      }
+    ]
+  },
+  "/about": {
+    "title": "About Last Bench Duel – Nostalgic School Paper Game",
+    "description": "Why we built Last Bench Duel: preserving the classic classroom notebook duel as a fast, free, privacy-friendly browser game.",
+    "canonicalPath": "/about",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.6",
+    "changefreq": "monthly",
+    "h1": "About Last Bench Duel",
+    "lead": "A tribute to free-period notebook doodles, built to run instantly in any browser with zero downloads and no forced sign-ups.",
+    "links": [
+      {
+        "href": "/play",
+        "label": "Play now"
+      },
+      {
+        "href": "/contact",
+        "label": "Contact"
+      },
+      {
+        "href": "/privacy",
+        "label": "Privacy policy"
+      }
+    ]
+  },
+  "/faq": {
+    "title": "FAQ – Last Bench Duel Questions & Answers",
+    "description": "Answers to common questions about Last Bench Duel: how to play, online friend rooms, reload rules, Last Bench Wall, privacy, and mobile support.",
+    "canonicalPath": "/faq",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "Frequently Asked Questions",
+    "lead": "Everything players ask about rules, online room codes, weapons, privacy, and playing on phones.",
+    "links": [
+      {
+        "href": "/play",
+        "label": "Play now"
+      },
+      {
+        "href": "/how-to-play",
+        "label": "How to play"
+      },
+      {
+        "href": "/rules",
+        "label": "House rules"
+      }
+    ]
+  },
+  "/blog": {
+    "title": "Last Bench Notes – Blog & Guides | Last Bench Duel",
+    "description": "Guides, classroom game nostalgia, rule variations, and dev stories from the makers of Last Bench Duel.",
+    "canonicalPath": "/blog",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.6",
+    "changefreq": "weekly",
+    "h1": "Last Bench Notes",
+    "lead": "Upcoming strategy guides, classroom game lists, maths breakdowns, and behind-the-scenes development notes.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "Start with the Page Number Game guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play now"
+      }
+    ]
+  },
+  "/contact": {
+    "title": "Contact – Last Bench Duel",
+    "description": "Send feedback, report a bug, or suggest a classroom house rule for Last Bench Duel.",
+    "canonicalPath": "/contact",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.4",
+    "changefreq": "yearly",
+    "h1": "Contact",
+    "lead": "Share feedback, bug reports, or rule variations from your school days.",
+    "links": [
+      {
+        "href": "/",
+        "label": "Home"
+      },
+      {
+        "href": "/play",
+        "label": "Play now"
+      }
+    ]
+  },
+  "/privacy": {
+    "title": "Privacy Policy – Last Bench Duel",
+    "description": "How Last Bench Duel handles optional Last Bench Wall posts, anonymous guest IDs, and zero-server WebRTC friend duels.",
+    "canonicalPath": "/privacy",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.4",
+    "changefreq": "yearly",
+    "h1": "Privacy Policy",
+    "lead": "Core gameplay and online friend duels run directly in your browser without accounts or personal data storage.",
+    "links": [
+      {
+        "href": "/",
+        "label": "Home"
+      },
+      {
+        "href": "/play",
+        "label": "Play now"
+      }
+    ]
+  },
+  "/blog/how-to-play-book-page-game-rules": {
+    "title": "How to play the book page game: rules in 2 minutes | Last Bench Duel",
+    "description": "Learn the classic game played with book page numbers in under 2 minutes: setup, 6 stick-figure stages, shooting, reloading, and a quick worked example.",
+    "canonicalPath": "/blog/how-to-play-book-page-game-rules",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "How to play the book page game: rules in 2 minutes",
+    "lead": "Pick 4 digits, flip a random page, check the last digit, and build your stick-figure duelists from Head to Bullet.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/school-paper-game-last-bench": {
+    "title": "The school paper game we all played on the last bench | Last Bench Duel",
+    "description": "Remember flipping textbooks in the back row and drawing stick-figure fighters? A nostalgic look at the school paper games we played before smartphones.",
+    "canonicalPath": "/blog/school-paper-game-last-bench",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "The school paper game we all played on the last bench",
+    "lead": "Why a torn double-line sheet, a cheap ballpoint pen, and a heavy textbook created the best five-minute rivalries in school.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/book-cricket-vs-page-number-duel": {
+    "title": "Book cricket vs the page number duel: which is better? | Last Bench Duel",
+    "description": "Comparing book cricket with the page number stick-figure duel. See why players looking for a book cricket alternative love the tactical twist.",
+    "canonicalPath": "/blog/book-cricket-vs-page-number-duel",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "Book cricket vs the page number duel: which is better?",
+    "lead": "Both classics use the last digit of a random textbook page—here is how their pacing, choices, and excitement compare.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/10-pen-and-paper-games-for-2-players": {
+    "title": "10 pen and paper games for 2 players in class | Last Bench Duel",
+    "description": "A curated list of 10 classic pen and paper games for two players—starting with the page number stick-figure duel, dots and boxes, SOS, and more.",
+    "canonicalPath": "/blog/10-pen-and-paper-games-for-2-players",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "10 pen and paper games for 2 players in class",
+    "lead": "Ten timeless notebook games for two players that need nothing more than a blank page and two pens.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/how-to-draw-stick-figure-fighter-step-by-step": {
+    "title": "How to draw a stick figure fighter step by step | Last Bench Duel",
+    "description": "Draw crisp, expressive notebook stick-figure fighters in 6 easy steps—from Head and Body to weapons and action poses.",
+    "canonicalPath": "/blog/how-to-draw-stick-figure-fighter-step-by-step",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "How to draw a stick figure fighter step by step",
+    "lead": "Master the six stages of a notebook stick-figure duelist and learn quick doodles to make every fighter stand out.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/strategy-guide-which-numbers-to-pick": {
+    "title": "Strategy guide: which numbers to pick for your 4 boxes | Last Bench Duel",
+    "description": "Is 1-2-3-4 better than 2-5-7-9? Smart page number game strategy for picking digits, timing shots, and handling reloads.",
+    "canonicalPath": "/blog/strategy-guide-which-numbers-to-pick",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "Strategy guide: which numbers to pick for your 4 boxes",
+    "lead": "Every digit 0–9 has the same 1-in-10 odds—so the real edge comes from target selection, reload timing, and house rules.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/maths-behind-page-number-game": {
+    "title": "The maths behind the game: is 0 to 9 really fair? | Last Bench Duel",
+    "description": "Explore the probability of last digits in book page numbers, expected flips to load a bullet, and why real textbooks have subtle quirks.",
+    "canonicalPath": "/blog/maths-behind-page-number-game",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "The maths behind the game: is 0 to 9 really fair?",
+    "lead": "How many flips does it really take to reach stage 6? A fun breakdown of last-digit probability for students and teachers.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/15-games-to-play-with-a-book-and-a-pen": {
+    "title": "15 games to play with a book and a pen | Last Bench Duel",
+    "description": "Fifteen creative games to play with a book and a pen—perfect for free periods, long train rides, and zero-battery afternoons.",
+    "canonicalPath": "/blog/15-games-to-play-with-a-book-and-a-pen",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "15 games to play with a book and a pen",
+    "lead": "No Wi-Fi, no problem. Fifteen clever challenges you can start with any book and one ballpoint pen.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/games-to-play-when-teacher-is-late": {
+    "title": "Games to play when the teacher is late | Last Bench Duel",
+    "description": "Quick, quiet classroom games with no phone required—built for those five-minute windows while waiting for class to start.",
+    "canonicalPath": "/blog/games-to-play-when-teacher-is-late",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "Games to play when the teacher is late",
+    "lead": "Short, whisper-quiet games that start in ten seconds and pack away in two seconds when footsteps echo in the hallway.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/how-we-built-last-bench-duel": {
+    "title": "How we built Last Bench Duel (dev story) | Last Bench Duel",
+    "description": "Behind the scenes of building Last Bench Duel: notebook UI in CSS/SVG, deterministic WebRTC friend rooms, and zero-account architecture.",
+    "canonicalPath": "/blog/how-we-built-last-bench-duel",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "How we built Last Bench Duel (dev story)",
+    "lead": "How a nostalgic school-desk doodle turned into a fast React + TypeScript browser game with peer-to-peer rooms and a cork-board wall.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/blog/rules-variations-house-rules": {
+    "title": "Rules variations: shared roll, rest turn, reload rule | Last Bench Duel",
+    "description": "Customize your Last Bench Duel matches with classroom house rules: Share Roll, Rest After Shot, and Reload Scope explained.",
+    "canonicalPath": "/blog/rules-variations-house-rules",
+    "robots": "index, follow",
+    "includeInSitemap": true,
+    "priority": "0.7",
+    "changefreq": "monthly",
+    "h1": "Rules variations: shared roll, rest turn, reload rule",
+    "lead": "Every school had its own twist on the page number duel. Here is how our built-in house-rule switches change the pace.",
+    "links": [
+      {
+        "href": "/book-page-game",
+        "label": "The Page Number Game Pillar Guide"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      },
+      {
+        "href": "/blog",
+        "label": "All Blog Posts"
+      }
+    ]
+  },
+  "/admin/wall": {
+    "title": "Wall Moderation – Last Bench Duel",
+    "description": "Admin moderation dashboard for Last Bench Wall.",
+    "canonicalPath": "/admin/wall",
+    "robots": "noindex, nofollow",
+    "includeInSitemap": false,
+    "priority": "0.0",
+    "changefreq": "never",
+    "h1": "Wall Moderation",
+    "lead": "Restricted moderation area.",
+    "links": []
+  },
+  "/404": {
+    "title": "Page Not Found – Last Bench Duel",
+    "description": "That notebook page could not be found. Head back home or jump into a duel.",
+    "canonicalPath": "/",
+    "robots": "noindex, nofollow",
+    "includeInSitemap": false,
+    "priority": "0.0",
+    "changefreq": "never",
+    "h1": "Page Not Found (404)",
+    "lead": "Looks like this page was torn out of the notebook.",
+    "links": [
+      {
+        "href": "/",
+        "label": "Back to home"
+      },
+      {
+        "href": "/play",
+        "label": "Play Last Bench Duel"
+      }
+    ]
+  }
+}
